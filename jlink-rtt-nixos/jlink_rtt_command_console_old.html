@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>J-Link RTT Command Console</title>
+<style>
+:root{--bg:#1d2021;--panel:#282828;--panel2:#32302f;--line:#504945;--text:#ebdbb2;--muted:#a89984;--blue:#d79921;--blue2:#fabd2f;--green:#b8bb26;--red:#fb4934}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{height:62px;background:#282828;color:var(--text);display:flex;align-items:center;gap:14px;padding:0 22px;border-bottom:1px solid var(--line)}
+.logo{font-size:26px;font-weight:800;letter-spacing:-3px;color:var(--blue2)}.brand{font-size:19px;font-weight:650}.spacer{flex:1}
+.status{display:flex;align-items:center;gap:8px;color:var(--muted);font-weight:600}.dot{width:9px;height:9px;border-radius:50%;background:#665c54;display:inline-block}.status.connected{color:var(--green)}.status.connected .dot{background:var(--green)}.status.error{color:var(--red)}.status.error .dot{background:var(--red)}
+select,button,input{font:inherit}button,select{cursor:pointer}header select{background:#3c3836;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:7px 12px}
+main{max-width:1500px;margin:16px auto;padding:0 16px;display:grid;gap:13px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:9px;box-shadow:0 1px 2px #0003;overflow:hidden}
+.toolbar{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:#282828}
+.tab{border:1px solid var(--line);background:#32302f;color:var(--text);padding:8px 14px;border-radius:7px}.tab.active{background:#50401f;border-color:var(--blue);color:var(--blue2)}
+.toolbar .right{margin-left:auto;display:flex;align-items:center;gap:15px}.check{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.terminal{height:285px;background:#1d2021;color:#ebdbb2;padding:14px 16px;overflow:auto;font:14px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap}
+.terminal .cmd{color:#b8bb26}.terminal .dim{color:#928374}.terminal .rx{color:#83a598}.terminal .err{color:#fb4934}
+.smallbtn{border:1px solid var(--line);background:#3c3836;color:var(--text);border-radius:6px;padding:7px 11px}.smallbtn:hover{background:#504945}
+.section-head{display:flex;align-items:center;gap:8px;padding:12px 14px 8px;flex-wrap:wrap}.section-head h2{font-size:15px;margin:0 10px 0 0}.category{border:1px solid var(--line);background:#32302f;color:var(--text);border-radius:7px;padding:7px 13px}.category.active{background:#50401f;border-color:var(--blue);color:var(--blue2);font-weight:650}
+.actions{margin-left:auto;display:flex;gap:7px}.btn{border:1px solid var(--blue);background:var(--blue);color:#282828;border-radius:7px;padding:8px 13px;font-weight:700}.btn:hover{background:var(--blue2)}.btn.ghost{background:transparent;color:var(--blue2)}.btn.danger{border-color:var(--red);color:var(--red);background:transparent}
+.quick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;padding:4px 14px 14px}
+.quick{border:1px solid #665c54;background:#32302f;color:#ebdbb2;border-radius:7px;padding:10px 8px;text-align:left;display:flex;justify-content:space-between;align-items:center}
+.quick:hover{border-color:var(--blue);background:#3c3836}.quick small{color:#d79921}
+.command-list{padding:0 14px 12px;display:grid;gap:7px}
+.command-row{display:grid;grid-template-columns:minmax(110px,170px) minmax(180px,1fr) auto auto;gap:8px;align-items:center}
+.command-row input{width:100%;border:1px solid var(--line);background:#1d2021;color:var(--text);border-radius:7px;padding:9px 10px;outline:none}
+.command-row input:focus,.quick-send input:focus{border-color:var(--blue);box-shadow:0 0 0 2px #d7992133}
+.command-row .name{background:#32302f;font-weight:600}.iconbtn{border:1px solid var(--line);background:#3c3836;border-radius:7px;padding:8px 10px;color:var(--muted)}
+.quick-send{display:flex;gap:8px;align-items:center;padding:11px 14px;border-top:1px solid var(--line);flex-wrap:wrap}.quick-send input{width:min(420px,55vw);border:1px solid var(--line);background:#1d2021;color:var(--text);border-radius:7px;padding:9px 10px}
+.footer{display:flex;align-items:center;gap:18px;padding:9px 14px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}.footer .dot{width:8px;height:8px}.footer .right{margin-left:auto}
+select{border:1px solid var(--line);border-radius:7px;background:#3c3836;padding:8px;color:var(--text)}
+.modal-back{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:20px}.modal{background:#282828;border:1px solid var(--line);border-radius:10px;padding:18px;width:min(420px,100%);box-shadow:0 15px 50px #0008}.modal h3{margin:0 0 14px}.modal label{display:block;margin:9px 0 4px;color:var(--muted)}.modal input,.modal select{width:100%;padding:9px;border:1px solid var(--line);background:#1d2021;color:var(--text);border-radius:7px}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.connection-fields{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.connection-fields input{width:130px;background:#1d2021;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px 8px}.connection-fields input.port{width:78px}
+@media(max-width:650px){header{padding:0 12px}.brand{font-size:15px}.command-row{grid-template-columns:1fr auto}.command-row .name{grid-column:1}.command-row .payload{grid-column:1/-1;grid-row:2}.command-row .send{grid-column:2;grid-row:1}.command-row .remove{grid-column:2;grid-row:2}.toolbar .right{margin-left:0;width:100%}.terminal{height:240px}}
+</style>
+</head>
+<body>
+<header><div class="logo">≫</div><div class="brand">J-Link RTT Command Console</div><div class="spacer"></div><div class="status" id="connectionStatus"><span class="dot"></span><span id="connText">未连接</span></div><span>Channel</span><select id="channel" aria-label="RTT channel"><option value="0">0</option></select><button class="smallbtn" id="connectionSettings">连接设置</button><button class="btn" id="connectBtn">连接 RTT</button></header>
+<main>
+<section class="panel">
+ <div class="toolbar">
+  <button class="tab active">〉 Terminal</button><button class="tab" id="logTab">▤ Log</button><button class="tab" id="statsTab">▥ Statistics</button>
+  <div class="right"><label class="check"><input id="autoScroll" type="checkbox" checked> 自动滚动</label><label class="check"><input id="timestamps" type="checkbox" checked> 时间戳</label><button class="smallbtn" id="clear">清空终端</button></div>
+ </div>
+ <div class="toolbar" id="connectionPanel" style="display:none"><div class="connection-fields"><label>J-Link RTT TCP</label><input id="host" value="127.0.0.1" aria-label="Host"><input id="port" class="port" type="number" value="19021" aria-label="Port"><span class="dim">连接到已运行的 J-Link 会话</span></div></div>
+ <div class="terminal" id="terminal" aria-live="polite"><span class="dim">[启动]</span> J-Link RTT Command Console ready.
+<span class="dim">[提示]</span> 点击右上角“连接 RTT”，连接本机 J-Link RTT Telnet 端口（默认 19021）。</div>
+</section>
+<section class="panel">
+ <div class="section-head"><h2>命令面板</h2><small id="saveState" style="color:#b8bb26">本地配置</small><div id="categories"></div><div class="actions"><button class="smallbtn" id="exportConfig">导出 JSON</button><button class="smallbtn" id="importConfigBtn">导入 JSON</button><input id="importFile" type="file" accept=".json,application/json" hidden><button class="smallbtn" id="resetConfig">恢复默认</button><button class="smallbtn" id="addCommand">＋ 添加命令</button><button class="smallbtn" id="addCategory">＋ 添加分组</button></div></div>
+ <div class="quick-grid" id="quickGrid"></div>
+ <div class="command-list" id="commandList"></div>
+ <div class="quick-send"><strong>快速发送</strong><input id="freeCommand" placeholder="输入临时命令，例如 motor set 50"><select id="ending"><option value="\\r\\n">CR+LF</option><option value="\\r">CR</option><option value="\\n">LF</option><option value="">无结束符</option></select><button class="btn" id="sendFree">发送 ↗</button></div>
+ <div class="footer"><span><i class="dot" id="footerDot"></i> <span id="footerStatus">等待连接</span></span><span>发送：<b id="sentCount">0</b> 条</span><span>接收：<b id="recvCount">0</b> 条</span><span class="right">RTT 数据通过本地 J-Link Telnet 通道收发</span></div>
+</section>
+</main>
+<div class="modal-back" id="modalBack"><div class="modal"><h3 id="modalTitle">添加命令</h3><label>显示名称</label><input id="editName" placeholder="例如：读取设备状态"><label>发送内容</label><input id="editValue" placeholder="例如：status"><label>所属分组</label><select id="editCategory"></select><div class="modal-actions"><button class="smallbtn" id="cancelModal">取消</button><button class="btn" id="saveModal">保存</button></div></div></div>
+<script>
+const defaults=[
+ {id:1,cat:"常用",name:"帮助",value:"help"},{id:2,cat:"常用",name:"版本",value:"version"},{id:3,cat:"常用",name:"状态",value:"status"},{id:4,cat:"常用",name:"重启",value:"reboot"},
+ {id:5,cat:"系统",name:"系统信息",value:"info"},{id:6,cat:"系统",name:"复位",value:"reset"},{id:7,cat:"UART",name:"UART 状态",value:"uart status"},{id:8,cat:"UART",name:"UART 测试",value:"uart test"},
+ {id:9,cat:"电机",name:"电机启动",value:"motor on"},{id:10,cat:"电机",name:"电机停止",value:"motor off"},{id:11,cat:"电机",name:"设置速度",value:"motor set 100"},
+ {id:12,cat:"存储",name:"存储信息",value:"storage info"},{id:13,cat:"存储",name:"读取存储",value:"storage read 0 16"}
+];
+const STORAGE_KEY="jlink-rtt-console-config-v1";
+function loadConfig(){try{const v=JSON.parse(localStorage.getItem(STORAGE_KEY)||"null");if(v&&Array.isArray(v.commands)&&Array.isArray(v.categories)&&v.commands.every(c=>c&&typeof c.name==="string"&&typeof c.value==="string"&&typeof c.cat==="string"))return v;}catch(e){console.warn("Invalid saved RTT config",e)}return null}
+const saved=loadConfig();
+let commands=saved?saved.commands:[...defaults], cats=saved?saved.categories:["常用","系统","UART","电机","存储"], active=saved&&saved.categories.includes(saved.active)?saved.active:"常用", nextId=Math.max(14,...commands.map(c=>Number(c.id)||0))+1, editId=null, sent=0, received=0;
+function saveConfig(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,commands,categories:cats,active}));$("saveState").textContent="已自动保存"}catch(e){$("saveState").textContent="保存失败";console.error(e)}}
+function exportConfig(){const blob=new Blob([JSON.stringify({version:1,commands,categories:cats,active},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="jlink-rtt-commands.json";a.click();URL.revokeObjectURL(a.href)}
+function importConfig(file){const r=new FileReader();r.onload=()=>{try{const v=JSON.parse(r.result);if(!Array.isArray(v.commands)||!Array.isArray(v.categories)||!v.commands.every(c=>c&&typeof c.name==="string"&&typeof c.value==="string"&&typeof c.cat==="string"))throw Error("配置格式不正确");commands=v.commands;cats=v.categories;active=cats.includes(v.active)?v.active:(cats[0]||"常用");nextId=Math.max(14,...commands.map(c=>Number(c.id)||0))+1;saveConfig();render();log("已导入命令配置","dim")}catch(e){alert("导入失败："+e.message)}};r.readAsText(file)}
+const $=id=>document.getElementById(id);
+function stamp(){return new Date().toLocaleTimeString("zh-CN",{hour12:false})}
+function log(line,kind=""){const t=$("terminal");const p=document.createElement("div");if($("timestamps").checked){const ts=document.createElement("span");ts.className="dim";ts.textContent="["+stamp()+"] ";p.append(ts)}const s=document.createElement("span");s.className=kind;s.textContent=line;p.append(s);t.append(p);if($("autoScroll").checked)t.scrollTop=t.scrollHeight}
+let ws=null, isConnected=false;
+function setConnection(state,message){
+ const el=$("connectionStatus");el.className="status"+(state==="connected"?" connected":state==="error"?" error":"");
+ $("connText").textContent=message;$("footerStatus").textContent=message;
+ $("footerDot").style.background=state==="connected"?"#b8bb26":state==="error"?"#fb4934":"#665c54";
+ $("connectBtn").textContent=state==="connected"?"断开 RTT":"连接 RTT";
+}
+function connectBridge(){
+ if(isConnected){if(ws)ws.close();return}
+ const host=$("host").value.trim()||"127.0.0.1",port=Number($("port").value)||19021;
+ ws=new WebSocket("ws://127.0.0.1:8765");
+ ws.onopen=()=>ws.send(JSON.stringify({type:"connect",host,port,channel:Number($("channel").value)||0}));
+ ws.onmessage=(ev)=>{
+  const msg=JSON.parse(ev.data);
+  if(msg.type==="status"){isConnected=msg.state==="connected";setConnection(msg.state,msg.message);if(msg.state==="connected")log("[RTT] "+msg.message,"dim");}
+  else if(msg.type==="rx"){const raw=Uint8Array.from(atob(msg.data),c=>c.charCodeAt(0));const decoded=new TextDecoder("utf-8",{fatal:false}).decode(raw);received+=raw.length;$("recvCount").textContent=received;const t=$("terminal");const p=document.createElement("span");p.className="rx";p.textContent=decoded;t.append(p);if($("autoScroll").checked)t.scrollTop=t.scrollHeight;}
+  else if(msg.type==="error"){log("[错误] "+msg.message,"err");setConnection("error","连接错误");}
+ };
+ ws.onclose=()=>{isConnected=false;setConnection("disconnected","未连接");};
+ ws.onerror=()=>{log("[错误] 无法连接本地桥接服务。请先运行 python server.py","err");setConnection("error","桥接服务不可用");};
+}
+function send(value){value=value.trim();if(!value)return;if(!isConnected||!ws||ws.readyState!==WebSocket.OPEN){log("[错误] RTT 尚未连接，命令未发送","err");return}
+ const ending=$("ending").value.replaceAll("\\\\r", "\r").replaceAll("\\\\n", "\n");
+ const payload=value+ending;ws.send(JSON.stringify({type:"tx",data:payload}));sent++;$("sentCount").textContent=sent;log("› "+value,"cmd");
+}
+function render(){ $("categories").innerHTML="";cats.forEach(c=>{const b=document.createElement("button");b.className="category"+(c===active?" active":"");b.textContent=c;b.onclick=()=>{active=c;saveConfig();render()};$("categories").append(b)});
+ const items=commands.filter(c=>c.cat===active);$("quickGrid").innerHTML="";items.forEach(c=>{const b=document.createElement("button");b.className="quick";b.innerHTML="<span></span><small>发送 ↗</small>";b.querySelector("span").textContent=c.name+"  ·  "+c.value;b.onclick=()=>send(c.value);$("quickGrid").append(b)});
+ $("commandList").innerHTML="";items.forEach(c=>{const row=document.createElement("div");row.className="command-row";const n=document.createElement("input");n.className="name";n.value=c.name;n.title="命令名称";n.onchange=()=>{c.name=n.value;saveConfig()};const v=document.createElement("input");v.className="payload";v.value=c.value;v.title="发送内容";v.onchange=()=>{c.value=v.value;saveConfig()};const s=document.createElement("button");s.className="btn send";s.textContent="发送";s.onclick=()=>send(v.value);const d=document.createElement("button");d.className="iconbtn remove";d.textContent="删除";d.onclick=()=>{commands=commands.filter(x=>x.id!==c.id);saveConfig();render()};row.append(n,v,s,d);$("commandList").append(row)});
+}
+function openModal(item){editId=item?.id??null;$("modalTitle").textContent=item?"编辑命令":"添加命令";$("editName").value=item?.name??"";$("editValue").value=item?.value??"";$("editCategory").innerHTML=cats.map(c=>`<option ${c===(item?.cat??active)?"selected":""}>${c}</option>`).join("");$("modalBack").style.display="flex"}
+$("addCommand").onclick=()=>openModal();$("cancelModal").onclick=()=>$("modalBack").style.display="none";
+$("saveModal").onclick=()=>{const name=$("editName").value.trim(),value=$("editValue").value.trim();if(!name||!value)return alert("名称和命令内容不能为空");const item={id:editId??nextId++,cat:$("editCategory").value,name,value};if(editId)commands=commands.map(x=>x.id===editId?item:x);else commands.push(item);active=item.cat;$("modalBack").style.display="none";saveConfig();render()};
+$("addCategory").onclick=()=>{const c=prompt("输入新分组名称");if(c&&c.trim()&&!cats.includes(c.trim())){cats.push(c.trim());active=c.trim();saveConfig();render()}};
+$("sendFree").onclick=()=>{send($("freeCommand").value);$("freeCommand").value=""};$("freeCommand").addEventListener("keydown",e=>{if(e.key==="Enter")$("sendFree").click()});
+$("clear").onclick=()=>$("terminal").innerHTML="";$("logTab").onclick=()=>log("日志视图目前与终端共用输出区域");$("statsTab").onclick=()=>log("统计：发送 "+sent+" 条，接收 "+received+" 条");
+$("timestamps").onchange=()=>log("时间戳显示设置已更新");
+$("connectionSettings").onclick=()=>{const p=$("connectionPanel");p.style.display=p.style.display==="none"?"flex":"none"};
+$("connectBtn").onclick=connectBridge;
+$("exportConfig").onclick=exportConfig;
+$("importConfigBtn").onclick=()=>$("importFile").click();
+$("importFile").onchange=e=>{if(e.target.files[0])importConfig(e.target.files[0]);e.target.value=""};
+$("resetConfig").onclick=()=>{if(confirm("恢复默认命令？当前自定义命令和分组将被覆盖。")){commands=[...defaults];cats=["常用","系统","UART","电机","存储"];active="常用";nextId=14;saveConfig();render()}};
+render();
+</script>
+</body></html>
