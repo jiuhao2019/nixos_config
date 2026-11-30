@@ -1,0 +1,735 @@
+{
+  "type": "serial-debugger-command-lists",
+  "version": 1,
+  "exportedAt": "2026-11-28T08:29:37.769Z",
+  "active": 0,
+  "lists": [
+    {
+      "name": "家用咖啡机",
+      "groups": [
+        {
+          "name": "通用"
+        },
+        {
+          "name": "排渣"
+        },
+        {
+          "name": "压饼"
+        },
+        {
+          "name": "粗细度"
+        },
+        {
+          "name": "磨豆"
+        },
+        {
+          "name": "开关阀门"
+        },
+        {
+          "name": "呼吸灯"
+        },
+        {
+          "name": "显示屏协议"
+        }
+      ],
+      "items": [
+        {
+          "name": "新指令",
+          "text": "act,yb_up,1.1",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 31,
+          "delay": 1000,
+          "group": "压饼"
+        },
+        {
+          "name": "新指令",
+          "text": "act,pz_in,0.6",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 31,
+          "delay": 1000,
+          "group": "排渣"
+        },
+        {
+          "name": "新指令",
+          "text": "act,pz_out,0.7",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 30,
+          "delay": 1000,
+          "group": "排渣"
+        },
+        {
+          "name": "新指令",
+          "text": "act,rst_mcu",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 31,
+          "delay": 5000,
+          "group": "通用"
+        },
+        {
+          "name": "新指令",
+          "text": "act,stack",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 31,
+          "delay": 1000,
+          "group": "通用"
+        },
+        {
+          "name": "",
+          "text": "act,residual_coffe_off",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 31,
+          "delay": 1000,
+          "group": "开关阀门"
+        },
+        {
+          "name": "",
+          "text": "act,residual_coffee_on",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 31,
+          "delay": 1000,
+          "group": "开关阀门"
+        },
+        {
+          "name": "",
+          "text": "act,draw_water_off",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 31,
+          "delay": 1000,
+          "group": "开关阀门"
+        },
+        {
+          "name": "",
+          "text": "act,draw_water_on",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 31,
+          "delay": 1000,
+          "group": "开关阀门"
+        },
+        {
+          "name": "",
+          "text": "act,brew_off",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 30,
+          "delay": 1000,
+          "group": "开关阀门"
+        },
+        {
+          "name": "",
+          "text": "act,brew_on",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 29,
+          "delay": 1000,
+          "group": "开关阀门"
+        },
+        {
+          "name": "",
+          "text": "act,elock_close",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 28,
+          "delay": 1000,
+          "group": "开关阀门"
+        },
+        {
+          "name": "",
+          "text": "act,elock_open",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 27,
+          "delay": 1000,
+          "group": "开关阀门"
+        },
+        {
+          "name": "",
+          "text": "act,water_or_steam_off",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 26,
+          "delay": 1000,
+          "group": "开关阀门"
+        },
+        {
+          "name": "",
+          "text": "act,water_or_steam_on",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 25,
+          "delay": 1000,
+          "group": "开关阀门"
+        },
+        {
+          "name": "",
+          "text": "act,cycle_off",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 24,
+          "delay": 1000,
+          "group": "开关阀门"
+        },
+        {
+          "name": "",
+          "text": "act,cycle_on",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 23,
+          "delay": 1000,
+          "group": "开关阀门"
+        },
+        {
+          "name": "",
+          "text": "act,boiler_off",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 22,
+          "delay": 1000,
+          "group": "开关阀门"
+        },
+        {
+          "name": "",
+          "text": "act,boiler_on",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 21,
+          "delay": 1000,
+          "group": "开关阀门"
+        },
+        {
+          "name": "关增压泵",
+          "text": "act,water_pump_off",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 20,
+          "delay": 1000,
+          "group": "开关阀门"
+        },
+        {
+          "name": "开增压泵",
+          "text": "act,water_pump_on",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 19,
+          "delay": 1000,
+          "group": "开关阀门"
+        },
+        {
+          "name": "压饼",
+          "text": "b2 00 07 00",
+          "mode": "hex",
+          "periodic": false,
+          "order": 18,
+          "delay": 1000,
+          "group": "显示屏协议"
+        },
+        {
+          "name": "排渣",
+          "text": "b2 00 08 00",
+          "mode": "hex",
+          "periodic": false,
+          "order": 17,
+          "delay": 1000,
+          "group": "显示屏协议"
+        },
+        {
+          "name": "磨豆",
+          "text": "b2 00 06 02 00 06",
+          "mode": "hex",
+          "periodic": false,
+          "order": 16,
+          "delay": 1000,
+          "group": "显示屏协议"
+        },
+        {
+          "name": "重启",
+          "text": "b2 00 02 00",
+          "mode": "hex",
+          "periodic": false,
+          "order": 15,
+          "delay": 15000,
+          "group": "显示屏协议"
+        },
+        {
+          "name": "读状态",
+          "text": "b2 00 01 00",
+          "mode": "hex",
+          "periodic": false,
+          "order": 14,
+          "delay": 10,
+          "group": "显示屏协议"
+        },
+        {
+          "name": "急停",
+          "text": "act,md_stop",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 14,
+          "delay": 1000,
+          "group": "磨豆"
+        },
+        {
+          "name": "启动",
+          "text": "act,md_start,5000",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 13,
+          "delay": 1000,
+          "group": "磨豆"
+        },
+        {
+          "name": "急停",
+          "text": "act,cx_stop",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 12,
+          "delay": 1000,
+          "group": "粗细度"
+        },
+        {
+          "name": "新指令",
+          "text": "act,yb_dn,1.1",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 32,
+          "delay": 1000,
+          "group": "压饼"
+        },
+        {
+          "name": "新指令",
+          "text": "act,cx_start,23",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 13,
+          "delay": 1000,
+          "group": "粗细度"
+        },
+        {
+          "name": "新指令",
+          "text": "act,breath_on,1",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 1,
+          "delay": 1000,
+          "group": "呼吸灯"
+        },
+        {
+          "name": "新指令",
+          "text": "act,breath_off",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 2,
+          "delay": 1000,
+          "group": "呼吸灯"
+        },
+        {
+          "name": "升级app",
+          "text": "act,update_app",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 32,
+          "delay": 1000,
+          "group": "通用"
+        },
+        {
+          "name": "写配方",
+          "text": "b2 00 0a 08 01 09 00 3c 1e 4d 0b 0a",
+          "mode": "hex",
+          "periodic": false,
+          "order": 19,
+          "delay": 1000,
+          "group": "显示屏协议"
+        },
+        {
+          "name": "读配方",
+          "text": "b2 00 0d 00",
+          "mode": "hex",
+          "periodic": false,
+          "order": 20,
+          "delay": 1000,
+          "group": "显示屏协议"
+        },
+        {
+          "name": "格式化参数",
+          "text": "act,format_param",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 33,
+          "delay": 1000,
+          "group": "通用"
+        },
+        {
+          "name": "清除饼渣满",
+          "text": "b2 00 0e 00",
+          "mode": "hex",
+          "periodic": false,
+          "order": 21,
+          "delay": 1000,
+          "group": "显示屏协议"
+        }
+      ]
+    },
+    {
+      "name": "冲泡器模块",
+      "groups": [
+        {
+          "name": "通用"
+        },
+        {
+          "name": "压饼"
+        },
+        {
+          "name": "排渣"
+        },
+        {
+          "name": "磨豆"
+        }
+      ],
+      "items": [
+        {
+          "name": "",
+          "text": "act,rst_mcu",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 1,
+          "delay": 0,
+          "group": "通用"
+        },
+        {
+          "name": "",
+          "text": "act,stack",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 2,
+          "delay": 1000,
+          "group": "通用"
+        },
+        {
+          "name": "",
+          "text": "act,block_info",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 3,
+          "delay": 1000,
+          "group": "通用"
+        },
+        {
+          "name": "",
+          "text": "act,yb_up,30",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 1,
+          "delay": 300,
+          "group": "压饼"
+        },
+        {
+          "name": "",
+          "text": "act,yb_dn",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 2,
+          "delay": 1000,
+          "group": "压饼"
+        },
+        {
+          "name": "",
+          "text": "act,yb_stop",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 3,
+          "delay": 1000,
+          "group": "压饼"
+        },
+        {
+          "name": "",
+          "text": "act,pz_out",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 1,
+          "delay": 1000,
+          "group": "排渣"
+        },
+        {
+          "name": "",
+          "text": "act,pz_in",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 2,
+          "delay": 1000,
+          "group": "排渣"
+        },
+        {
+          "name": "",
+          "text": "act,pz_stop",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 3,
+          "delay": 1000,
+          "group": "排渣"
+        },
+        {
+          "name": "新指令",
+          "text": "act,md_start,6000",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 1,
+          "delay": 1000,
+          "group": "磨豆"
+        },
+        {
+          "name": "新指令",
+          "text": "act,md_stop",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 2,
+          "delay": 1000,
+          "group": "磨豆"
+        }
+      ]
+    },
+    {
+      "name": "售货机-不带升级",
+      "groups": [
+        {
+          "name": "通用"
+        },
+        {
+          "name": "协议"
+        },
+        {
+          "name": "出货电机"
+        }
+      ],
+      "items": [
+        {
+          "name": "",
+          "text": "61 00 02 07 01 03 00 00 00 33 01",
+          "mode": "hex",
+          "periodic": false,
+          "order": 22,
+          "delay": 1000,
+          "group": "通用"
+        },
+        {
+          "name": "",
+          "text": "61 00 01 02 01 03",
+          "mode": "hex",
+          "periodic": false,
+          "order": 21,
+          "delay": 1000,
+          "group": "通用"
+        },
+        {
+          "name": "",
+          "text": "61 00 01 02 01 03",
+          "mode": "hex",
+          "periodic": false,
+          "order": 20,
+          "delay": 1000,
+          "group": "通用"
+        },
+        {
+          "name": "",
+          "text": "act,stack",
+          "mode": "hex",
+          "periodic": false,
+          "order": 19,
+          "delay": 1000,
+          "group": "通用"
+        },
+        {
+          "name": "",
+          "text": "61 00 03 03 03 03 01",
+          "mode": "hex",
+          "periodic": false,
+          "order": 18,
+          "delay": 1000,
+          "group": "通用"
+        },
+        {
+          "name": "",
+          "text": "act,r_unit_price",
+          "mode": "hex",
+          "periodic": false,
+          "order": 17,
+          "delay": 1000,
+          "group": "通用"
+        },
+        {
+          "name": "",
+          "text": "00 01 00 00",
+          "mode": "hex",
+          "periodic": false,
+          "order": 16,
+          "delay": 1000,
+          "group": "通用"
+        },
+        {
+          "name": "",
+          "text": "00 01 00",
+          "mode": "hex",
+          "periodic": false,
+          "order": 15,
+          "delay": 1000,
+          "group": "通用"
+        },
+        {
+          "name": "",
+          "text": "00 01",
+          "mode": "hex",
+          "periodic": false,
+          "order": 14,
+          "delay": 1000,
+          "group": "通用"
+        },
+        {
+          "name": "",
+          "text": "00",
+          "mode": "hex",
+          "periodic": false,
+          "order": 13,
+          "delay": 1000,
+          "group": "通用"
+        },
+        {
+          "name": "复位stm32",
+          "text": "act,rst_mcu",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 1,
+          "delay": 1000,
+          "group": "通用"
+        },
+        {
+          "name": "",
+          "text": "act,stack",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 1,
+          "delay": 3000,
+          "group": "通用"
+        },
+        {
+          "name": "读温湿度",
+          "text": "20 00 09 05 52 00 01 00 53",
+          "mode": "hex",
+          "periodic": false,
+          "order": 2,
+          "delay": 1000,
+          "group": "协议"
+        },
+        {
+          "name": "读状态",
+          "text": "20 00 01 00",
+          "mode": "hex",
+          "periodic": false,
+          "order": 1,
+          "delay": 1000,
+          "group": "协议"
+        },
+        {
+          "name": "配置温度参数",
+          "text": "20 00 09 08 52 00 02 03 00 0a 15 4c",
+          "mode": "hex",
+          "periodic": false,
+          "order": 3,
+          "delay": 1000,
+          "group": "协议"
+        },
+        {
+          "name": "",
+          "text": "act,on,1,9",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 1,
+          "delay": 1000,
+          "group": "出货电机"
+        },
+        {
+          "name": "",
+          "text": "act,off,1,9",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 2,
+          "delay": 1000,
+          "group": "出货电机"
+        },
+        {
+          "name": "新指令",
+          "text": "act,format_param",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 2,
+          "delay": 1000,
+          "group": "通用"
+        },
+        {
+          "name": "新指令",
+          "text": "act,read_ntc",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 3,
+          "delay": 1000,
+          "group": "通用"
+        },
+        {
+          "name": "新指令",
+          "text": "act,r_unit_price,1,3",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 4,
+          "delay": 1000,
+          "group": "通用"
+        },
+        {
+          "name": "新指令",
+          "text": "act,w_unit_price",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 5,
+          "delay": 1000,
+          "group": "通用"
+        },
+        {
+          "name": "新指令",
+          "text": "act,set_param",
+          "mode": "ascii",
+          "periodic": false,
+          "order": 6,
+          "delay": 1000,
+          "group": "通用"
+        }
+      ]
+    },
+    {
+      "name": "售货机-带升降",
+      "groups": [
+        {
+          "name": "默认分组"
+        },
+        {
+          "name": "协议"
+        }
+      ],
+      "items": [
+        {
+          "name": "",
+          "text": "80 00 01 00",
+          "mode": "hex",
+          "periodic": true,
+          "order": 1,
+          "delay": 100,
+          "group": "协议"
+        }
+      ]
+    }
+  ]
+}
