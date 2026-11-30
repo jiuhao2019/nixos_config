@@ -577,150 +577,6 @@ table.preset .placeholder-cell {
 }
 
 /* ==================================================================
-   协议解析（自定义字段）
-   ================================================================== */
-.proto-toolbar {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.proto-wrap {
-  max-height: 320px;
-  overflow: visible;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: #32302f;
-}
-table.proto {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-table.proto th {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background: #3c3836;
-  text-align: left;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--border);
-  font-weight: 600;
-  color: var(--muted);
-  white-space: nowrap;
-}
-table.proto td {
-  padding: 3px 5px;
-  border-bottom: 1px solid #45403d;
-  vertical-align: middle;
-}
-table.proto tr:last-child td { border-bottom: none; }
-/* 指令数据编辑弹窗 */
-.command-data-dialog { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.55); z-index: 1000; padding: 20px; }
-.command-data-dialog.open { display: flex; }
-.command-data-dialog-box { width: min(760px, 96vw); max-height: 90vh; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border-strong); border-radius: 7px; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
-.command-data-dialog-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #3c3836; border-bottom: 1px solid var(--border); font-weight: 600; }
-.command-data-dialog-body { padding: 14px; overflow: visible; }
-.command-data-dialog-body textarea { width: 100%; min-height: 240px; box-sizing: border-box; font-family: var(--mono); font-size: 14px; line-height: 1.6; resize: vertical; }
-.command-data-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border); }
-.command-data-cell { min-width: 220px; }
-.command-data-button { display: block; width: 100%; max-width: 100%; overflow: hidden; text-overflow: ellipsis; text-align: left; font-family: var(--mono); font-size: 12px; padding: 4px 7px; }
-.command-data-empty { color: var(--muted); font-family: inherit; }
-
-table.proto input,
-table.proto select,
-table.proto textarea {
-  font-size: 12px;
-  padding: 3px 5px;
-  width: 100%;
-}
-table.proto textarea {
-  font-family: var(--mono);
-  resize: vertical;
-  min-height: 30px;
-  line-height: 1.4;
-}
-table.proto td.idx-cell {
-  color: var(--muted);
-  font-family: var(--mono);
-  text-align: center;
-  width: 30px;
-}
-table.proto td.op-cell { white-space: nowrap; text-align: center; }
-table.proto td.op-cell button {
-  padding: 2px 6px;
-  font-size: 11px;
-  margin: 0 1px;
-}
-table.proto tr.row-enum td.enum-cell { background: #352f35; }
-
-.parse-box {
-  margin-top: 8px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: #2d2d2d;
-  padding: 10px 12px;
-  min-height: 56px;
-  max-height: 340px;
-  overflow: visible;
-  font-size: 12.5px;
-}
-.parse-box .placeholder { color: var(--muted); }
-.parse-head {
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--muted);
-  margin-bottom: 8px;
-  word-break: break-all;
-}
-.parse-warn {
-  border: 1px solid #806b3a;
-  background: var(--warn-soft);
-  color: var(--warn);
-  border-radius: 4px;
-  padding: 7px 10px;
-  font-size: 12px;
-  line-height: 1.65;
-  margin-bottom: 9px;
-  word-break: break-all;
-}
-.parse-warn b { font-family: var(--mono); }
-.parse-caption {
-  font-size: 11.5px;
-  color: var(--muted);
-  margin-bottom: 6px;
-}
-table.presult {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12.5px;
-}
-table.presult th {
-  text-align: left;
-  padding: 5px 8px;
-  border-bottom: 1px solid var(--border);
-  color: var(--muted);
-  font-weight: 600;
-  white-space: nowrap;
-}
-table.presult td {
-  padding: 4px 8px;
-  border-bottom: 1px solid #45403d;
-  vertical-align: top;
-}
-table.presult tr:last-child td { border-bottom: none; }
-table.presult .pos { font-family: var(--mono); color: var(--muted); white-space: nowrap; }
-table.presult .name { font-weight: 600; }
-table.presult .hex { font-family: var(--mono); color: var(--muted); word-break: break-all; }
-table.presult .val { font-family: var(--mono); font-weight: 600; color: var(--primary); }
-table.presult .mean.normal { color: var(--ok); }
-table.presult .mean.alarm { color: var(--warn); font-weight: 600; }
-table.presult .mean.unknown { color: var(--muted); }
-table.presult tr.err { background: #32302f6f6; }
-table.presult tr.err .val { color: var(--err); }
-table.presult .err-tip { color: var(--err); font-size: 11.5px; }
-
-/* ==================================================================
    接收区可折叠 / 放大面板
    ================================================================== */
 .rx-panel {
@@ -1113,88 +969,6 @@ table.presult .err-tip { color: var(--err); font-size: 11.5px; }
 </div>
 </div>
 </section></div></div></div></main></div>
-<!-- ===================== 协议解析区 ===================== -->
-<section class="card" hidden="" id="protocolParseSection">
-<header>
-      协议解析 · 自定义字段含义
-      <span class="spacer"></span>
-<span class="hint">长度 ≥ 2 即多字节合并取值；改动即时生效</span>
-<label class="check"><input id="chkAutoParse" type="checkbox"/> 收到即解析</label>
-</header>
-<div class="body">
-<div class="row">
-<label class="field" style="flex:1 1 200px;">
-<span>协议名称</span>
-<input id="txtProtoName" spellcheck="false" type="text" value="自定义协议"/>
-</label>
-<label class="field" style="flex:0 0 168px;">
-<span>起始位基准</span>
-<select id="selProtoBase">
-<option selected="" value="1">第 1 个字节记为 1</option>
-<option value="0">第 1 个字节记为 0</option>
-</select>
-</label>
-<label class="field" style="flex:0 0 190px;">
-<span>帧头 HEX（切帧 + 解析过滤用，可留空）</span>
-<input id="txtProtoHeader" placeholder="如 70 00 A1" spellcheck="false" type="text"/>
-</label>
-<label class="field" style="flex:0 0 118px;">
-<span>固定帧长（0=自动）</span>
-<input id="txtProtoLen" min="0" step="1" type="number" value="0"/>
-</label>
-<label class="check" title="按「帧头 + 帧长」切分接收流，替代 30ms 时间间隔分帧">
-<input id="chkProtoChunk" type="checkbox"/> 按协议切帧
-        </label>
-<label class="check" title="开启后只解析以帧头开头的帧；其它帧只显示原始 HEX，不逐字段解析">
-<input id="chkHeaderFilter" type="checkbox"/> 仅解析帧头匹配的帧
-        </label>
-</div>
-<div class="section-divider"></div>
-<div class="proto-toolbar">
-<button class="sm primary" id="btnAddField">+ 新增字段</button>
-<button class="sm" id="btnLoadSample">载入示例协议</button>
-<button class="sm danger" id="btnClearFields">清空字段</button>
-<span class="spacer"></span>
-<button class="sm" id="btnImportProto">导入 JSON</button>
-<button class="sm" id="btnExportProto">导出 JSON</button>
-<button class="sm" id="btnSaveProto">保存配置</button>
-<button class="sm" id="btnResetProto">恢复默认</button>
-<input accept=".json,.txt" id="fileProto" style="display:none;" type="file"/>
-</div>
-<div class="proto-wrap" style="margin-top:8px;">
-<table class="proto">
-<thead>
-<tr>
-<th style="min-width:28px;"></th>
-<th style="min-width:128px;">字段名称</th>
-<th style="min-width:58px;">起始位</th>
-<th style="min-width:52px;">长度</th>
-<th style="min-width:100px;">类型</th>
-<th style="min-width:84px;">字节序</th>
-<th style="min-width:58px;">系数</th>
-<th style="min-width:58px;">偏置</th>
-<th style="min-width:54px;">单位</th>
-<th style="min-width:50px;">小数</th>
-<th style="min-width:200px;">枚举映射（每行 值=含义）</th>
-<th style="min-width:92px;">操作</th>
-</tr>
-</thead>
-<tbody id="protoBody"></tbody>
-</table>
-</div>
-<div class="small muted" id="protoFieldHint" style="margin-top:6px;"></div>
-<div class="section-divider"></div>
-<div class="row" style="align-items:center;">
-<div class="sub-title" style="margin:0;">解析结果</div>
-<span class="spacer"></span>
-<span class="small muted" id="parseTargetHint">目标：最近一帧</span>
-<button class="sm primary" id="btnParseNow">解析选中/最近帧</button>
-</div>
-<div class="parse-box" id="parseResult">
-<div class="placeholder">暂无解析结果。定义字段后接收数据，或点击「解析选中/最近帧」。</div>
-</div>
-</div>
-</section>
 <footer class="app-footer">
     纯前端实现 · 无构建依赖 · 数据仅在浏览器本地处理，不会上传到任何服务器
   </footer>
@@ -1251,8 +1025,693 @@ table.presult .err-tip { color: var(--err); font-size: 11.5px; }
 </div>
 </section></div>
 <div id="toastHost"></div>
-<script src="checksum.js"></script>
-<script src="protocol.js"></script>
+<script>
+/**
+ * @file checksum.js
+ * @description 串口调试助手 —— 校验算法模块（CRC16 / CRC8 / SUM8 / XOR / LRC）。
+ *
+ * 设计要点：
+ *  1. UMD 风格：既挂 window.SerialChecksum（浏览器 file:// 直开），也支持 module.exports（Node 单测）。
+ *  2. 纯同步、零依赖、无副作用，可在 Node / 浏览器 / WebWorker 中运行。
+ *  3. 统一 API：
+ *       - compute(bytes, algorithm)        返回「高字节在前」的规范校验字节序列
+ *       - computeValue(bytes, algorithm)   返回数值形式的校验值（如 0x0A84）
+ *       - append(bytes, algorithm, endian) 返回「原始数据 + 校验字节」的完整帧
+ *       - verify(frame, algorithm, endian) 对收到的一帧做校验比对
+ *
+ * 字节序约定（endian）：
+ *      'little' —— 低字节在前（小端），MODBUS RTU 默认，如校验值 0x0A84 → 84 0A
+ *      'big'    —— 高字节在前（大端），如校验值 0x0A84 → 0A 84
+ *
+ * 算法参数遵循 Rocksoft / CRC Catalogue（rev 7）命名：
+ *      width / poly / init / refin / refout / xorout / check
+ *
+ * @license MIT
+ */
+(function (root, factory) {
+  'use strict';
+
+  var api = factory();
+
+  if (typeof module === 'object' && module !== null && typeof module.exports === 'object') {
+    // Node / CommonJS
+    module.exports = api;
+  } else {
+    // Browser
+    root.SerialChecksum = api;
+  }
+}(typeof self !== 'undefined' ? self : (typeof globalThis !== 'undefined' ? globalThis : this), function factory() {
+  'use strict';
+
+  /* ------------------------------------------------------------------ *
+   * 字节序常量
+   * ------------------------------------------------------------------ */
+
+  /** 低字节在前（小端）。 */
+  var LITTLE_ENDIAN = 'little';
+  /** 高字节在前（大端）。 */
+  var BIG_ENDIAN = 'big';
+
+  /* ------------------------------------------------------------------ *
+   * 位反射工具
+   * ------------------------------------------------------------------ */
+
+  /**
+   * 按位反转一个 width 位宽的整数的位序。
+   * 例：reflect(0x31, 8) === 0x8C
+   * @param {number} value 待反射的无符号整数。
+   * @param {number} width 位宽（8 或 16）。
+   * @return {number} 反射后的无符号整数。
+   */
+  function reflect(value, width) {
+    var result = 0;
+    var i = 0;
+    for (i = 0; i < width; i++) {
+      if ((value >> i) & 1) {
+        result |= 1 << (width - 1 - i);
+      }
+    }
+    return result >>> 0;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 算法规格表
+   *
+   * check 字段为标准测试向量：对 ASCII 字符串 "123456789"（字节 0x31..0x39）
+   * 计算得到的校验值，或对应特殊输入的校验值（见 checkInput）。
+   * ------------------------------------------------------------------ */
+
+  var ALGORITHMS = {
+    'none': {
+      id: 'none',
+      label: 'none（不追加校验）',
+      size: 0,
+      defaultEndian: BIG_ENDIAN,
+      kind: 'none'
+    },
+    'crc16-modbus': {
+      id: 'crc16-modbus',
+      label: 'CRC16-MODBUS',
+      size: 2,
+      defaultEndian: LITTLE_ENDIAN,
+      kind: 'crc',
+      width: 16,
+      // 注意：此处填写「正常形式」多项式 0x8005；反射实现内部会自行反射为 0xA001。
+      poly: 0x8005,
+      init: 0xFFFF,
+      refin: true,
+      refout: true,
+      xorout: 0x0000,
+      check: 0x0A84,  // 输入 01 03 00 00 00 01
+      checkInput: [0x01, 0x03, 0x00, 0x00, 0x00, 0x01]
+    },
+    'crc16-ccitt-false': {
+      id: 'crc16-ccitt-false',
+      label: 'CRC16-CCITT-FALSE',
+      size: 2,
+      defaultEndian: BIG_ENDIAN,
+      kind: 'crc',
+      width: 16,
+      poly: 0x1021,
+      init: 0xFFFF,
+      refin: false,
+      refout: false,
+      xorout: 0x0000,
+      check: 0x29B1,  // 输入 "123456789"
+      checkInput: '123456789'
+    },
+    'crc16-xmodem': {
+      id: 'crc16-xmodem',
+      label: 'CRC16-XMODEM',
+      size: 2,
+      defaultEndian: BIG_ENDIAN,
+      kind: 'crc',
+      width: 16,
+      poly: 0x1021,
+      init: 0x0000,
+      refin: false,
+      refout: false,
+      xorout: 0x0000,
+      check: 0x31C3,  // 输入 "123456789"
+      checkInput: '123456789'
+    },
+    'crc8': {
+      id: 'crc8',
+      label: 'CRC8 (poly 0x07)',
+      size: 1,
+      defaultEndian: BIG_ENDIAN,
+      kind: 'crc',
+      width: 8,
+      poly: 0x07,
+      init: 0x00,
+      refin: false,
+      refout: false,
+      xorout: 0x00,
+      check: 0xF4,    // 输入 "123456789"
+      checkInput: '123456789'
+    },
+    'crc8-maxim': {
+      id: 'crc8-maxim',
+      label: 'CRC8-MAXIM (Dallas)',
+      size: 1,
+      defaultEndian: BIG_ENDIAN,
+      kind: 'crc',
+      width: 8,
+      poly: 0x31,     // 反射形式等价 0x8C
+      init: 0x00,
+      refin: true,
+      refout: true,
+      xorout: 0x00,
+      check: 0xA1,    // 输入 "123456789"
+      checkInput: '123456789'
+    },
+    'sum8': {
+      id: 'sum8',
+      label: 'SUM8（累加和）',
+      size: 1,
+      defaultEndian: BIG_ENDIAN,
+      kind: 'sum8'
+    },
+    'xor': {
+      id: 'xor',
+      label: 'XOR（异或校验）',
+      size: 1,
+      defaultEndian: BIG_ENDIAN,
+      kind: 'xor'
+    },
+    'lrc': {
+      id: 'lrc',
+      label: 'LRC（纵向冗余校验）',
+      size: 1,
+      defaultEndian: BIG_ENDIAN,
+      kind: 'lrc'
+    }
+  };
+
+  /** 下拉框展示顺序。 */
+  var ALGORITHM_ORDER = [
+    'none',
+    'crc16-modbus',
+    'crc16-ccitt-false',
+    'crc16-xmodem',
+    'crc8',
+    'crc8-maxim',
+    'sum8',
+    'xor',
+    'lrc'
+  ];
+
+  /* ------------------------------------------------------------------ *
+   * 输入归一化
+   * ------------------------------------------------------------------ */
+
+  /**
+   * 把各种输入统一成 Uint8Array。
+   * 支持：Uint8Array / Array<number> / Buffer / ASCII 字符串 / 十六进制字符串（自动判定）。
+   * @param {Uint8Array|Array<number>|string} input 输入数据。
+   * @return {Uint8Array} 归一化后的字节数组；非法输入返回空数组。
+   */
+  function toBytes(input) {
+    if (input === null || input === undefined) {
+      return new Uint8Array(0);
+    }
+    if (input instanceof Uint8Array) {
+      return input;
+    }
+    if (Array.isArray(input)) {
+      return new Uint8Array(input.map(function (n) { return Number(n) & 0xFF; }));
+    }
+    if (typeof input === 'string') {
+      return asciiToBytes(input);
+    }
+    if (typeof input.length === 'number') {
+      // 类数组（Node Buffer 等）
+      return new Uint8Array(Array.prototype.slice.call(input, 0));
+    }
+    return new Uint8Array(0);
+  }
+
+  /**
+   * ASCII / UTF-8 字符串转字节数组。
+   * @param {string} text 输入文本。
+   * @return {Uint8Array} 字节数组。
+   */
+  function asciiToBytes(text) {
+    if (typeof text !== 'string') {
+      return new Uint8Array(0);
+    }
+    if (typeof TextEncoder === 'function') {
+      return new TextEncoder().encode(text);
+    }
+    // 兜底：仅处理 Latin-1
+    var out = new Uint8Array(text.length);
+    var i = 0;
+    for (i = 0; i < text.length; i++) {
+      out[i] = text.charCodeAt(i) & 0xFF;
+    }
+    return out;
+  }
+
+  /**
+   * 容错解析十六进制字符串。
+   * 允许：空格 / 逗号 / 分号 / 连字符 / 0x 前缀 / 换行 分隔，忽略所有非十六进制字符。
+   * @param {string} text 形如 "01 03 00 00 00 01"、"0x01,0x03" 的文本。
+   * @return {{bytes: Uint8Array, error: string|null, oddLength: boolean}}
+   *         bytes 解析结果；error 为错误描述（无错为 null）；oddLength 表示是否出现奇数个半字节。
+   */
+  function parseHex(text) {
+    var bytes = new Uint8Array(0);
+    var error = null;
+    var oddLength = false;
+
+    if (typeof text !== 'string') {
+      return { bytes: bytes, error: '输入不是字符串', oddLength: false };
+    }
+
+    // 去掉 0x / 0X 前缀，再剔除所有分隔符与空白
+    var cleaned = text.replace(/0[xX]/g, '')
+                      .replace(/[\s,;:\-\|\r\n\t]/g, '');
+    if (cleaned.length === 0) {
+      return { bytes: bytes, error: null, oddLength: false };
+    }
+    if (!/^[0-9a-fA-F]+$/.test(cleaned)) {
+      error = '包含非法十六进制字符：' + (cleaned.match(/[^0-9a-fA-F]+/g) || []).join('');
+      // 仍然尽力解析合法部分
+      cleaned = cleaned.replace(/[^0-9a-fA-F]/g, '');
+    }
+    if (cleaned.length % 2 !== 0) {
+      oddLength = true;
+      cleaned = cleaned.slice(0, cleaned.length - 1); // 丢弃最后一个孤立半字节
+    }
+    var out = new Uint8Array(cleaned.length / 2);
+    var i = 0;
+    for (i = 0; i < out.length; i++) {
+      out[i] = parseInt(cleaned.substr(i * 2, 2), 16) & 0xFF;
+    }
+    return { bytes: out, error: error, oddLength: oddLength };
+  }
+
+  /**
+   * 字节数组转十六进制字符串。
+   * @param {Uint8Array|Array<number>} bytes 字节数组。
+   * @param {string} [separator=' '] 分隔符。
+   * @param {boolean} [upperCase=true] 是否大写输出。
+   * @return {string} 十六进制字符串，如 "01 03 84 0A"。
+   */
+  function bytesToHex(bytes, separator, upperCase) {
+    var sep = typeof separator === 'string' ? separator : ' ';
+    var upper = upperCase === undefined ? true : !!upperCase;
+    if (!bytes || typeof bytes.length !== 'number') {
+      return '';
+    }
+    var parts = [];
+    var i = 0;
+    for (i = 0; i < bytes.length; i++) {
+      var hex = (bytes[i] & 0xFF).toString(16);
+      if (hex.length < 2) {
+        hex = '0' + hex;
+      }
+      parts.push(upper ? hex.toUpperCase() : hex);
+    }
+    return parts.join(sep);
+  }
+
+  /**
+   * 字节数组按 Latin-1 解码为字符串（不丢字节，1 字节 = 1 字符）。
+   * @param {Uint8Array|Array<number>} bytes 字节数组。
+   * @return {string} 解码后的字符串。
+   */
+  function bytesToAscii(bytes) {
+    if (!bytes || typeof bytes.length !== 'number') {
+      return '';
+    }
+    var out = '';
+    var i = 0;
+    for (i = 0; i < bytes.length; i++) {
+      out += String.fromCharCode(bytes[i] & 0xFF);
+    }
+    return out;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 核心算法
+   * ------------------------------------------------------------------ */
+
+  /**
+   * 通用 CRC 计算（位运算版，逐字节逐位）。
+   *
+   * 实现约定（关键点，避免常见错误）：
+   *  - refin === true  时采用「右移 + 反射多项式」实现，此时寄存器内已经是反射形态，
+   *    因此只有当 refout === false 时才需要再做一次整体反射。
+   *  - refin === false 时采用「左移 + 原始多项式」实现，此时只有当 refout === true
+   *    时才需要整体反射。
+   *
+   * @param {Uint8Array} data 输入数据。
+   * @param {Object} spec 算法规格 {width, poly, init, refin, refout, xorout}。
+   * @return {number} 校验值（无符号整数，未做字节序展开）。
+   */
+  function crcGeneric(data, spec) {
+    var width = spec.width;                       // 8 或 16
+    var mask = width === 8 ? 0xFF : 0xFFFF;       // 寄存器掩码
+    var topBit = width === 8 ? 0x80 : 0x8000;     // 最高位
+    var poly = spec.poly & mask;
+    var crc = 0;
+    var i = 0;
+    var bit = 0;
+
+    if (spec.refin) {
+      // 反射实现：使用反射后的多项式，右移
+      var rpoly = reflect(poly, width);
+      crc = reflect(spec.init & mask, width);
+      for (i = 0; i < data.length; i++) {
+        crc ^= (data[i] & 0xFF);
+        for (bit = 0; bit < 8; bit++) {
+          if (crc & 1) {
+            crc = ((crc >>> 1) ^ rpoly) & mask;
+          } else {
+            crc = (crc >>> 1) & mask;
+          }
+        }
+      }
+      if (!spec.refout) {
+        crc = reflect(crc, width);
+      }
+    } else {
+      // 非反射实现：使用原始多项式，左移
+      crc = spec.init & mask;
+      var shift = width - 8;
+      for (i = 0; i < data.length; i++) {
+        crc ^= ((data[i] & 0xFF) << shift) & mask;
+        for (bit = 0; bit < 8; bit++) {
+          if (crc & topBit) {
+            crc = ((crc << 1) ^ poly) & mask;
+          } else {
+            crc = (crc << 1) & mask;
+          }
+        }
+      }
+      if (spec.refout) {
+        crc = reflect(crc, width);
+      }
+    }
+    return (crc ^ (spec.xorout & mask)) & mask;
+  }
+
+  /**
+   * SUM8：所有字节求和后取低 8 位。
+   * @param {Uint8Array} data 输入数据。
+   * @return {number} 校验值。
+   */
+  function sum8(data) {
+    var sum = 0;
+    var i = 0;
+    for (i = 0; i < data.length; i++) {
+      sum = (sum + (data[i] & 0xFF)) & 0xFF;
+    }
+    return sum & 0xFF;
+  }
+
+  /**
+   * XOR：所有字节逐位异或。
+   * @param {Uint8Array} data 输入数据。
+   * @return {number} 校验值。
+   */
+  function xor8(data) {
+    var value = 0;
+    var i = 0;
+    for (i = 0; i < data.length; i++) {
+      value ^= (data[i] & 0xFF);
+    }
+    return value & 0xFF;
+  }
+
+  /**
+   * LRC：纵向冗余校验，等价于 (-(sum & 0xFF)) & 0xFF（二进制补码）。
+   * @param {Uint8Array} data 输入数据。
+   * @return {number} 校验值。
+   */
+  function lrc(data) {
+    var sum = 0;
+    var i = 0;
+    for (i = 0; i < data.length; i++) {
+      sum = (sum + (data[i] & 0xFF)) & 0xFF;
+    }
+    return ((0x100 - sum) & 0xFF);
+  }
+
+  /**
+   * 获取算法规格，未知算法抛错。
+   * @param {string} algorithm 算法 id。
+   * @return {Object} 算法规格对象。
+   */
+  function getSpec(algorithm) {
+    var id = (algorithm === undefined || algorithm === null || algorithm === '') ? 'none' : String(algorithm);
+    var spec = Object.prototype.hasOwnProperty.call(ALGORITHMS, id) ? ALGORITHMS[id] : null;
+    if (spec === null) {
+      throw new Error('未知的校验算法：' + id + '，可选值：' + ALGORITHM_ORDER.join(', '));
+    }
+    return spec;
+  }
+
+  /**
+   * 计算校验值（数值形式）。
+   * @param {Uint8Array|Array<number>|string} data 原始数据。
+   * @param {string} algorithm 算法 id。
+   * @return {number} 校验值，如 0x0A84；'none' 返回 0。
+   */
+  function computeValue(data, algorithm) {
+    var spec = getSpec(algorithm);
+    var bytes = toBytes(data);
+    switch (spec.kind) {
+      case 'crc':
+        return crcGeneric(bytes, spec);
+      case 'sum8':
+        return sum8(bytes);
+      case 'xor':
+        return xor8(bytes);
+      case 'lrc':
+        return lrc(bytes);
+      case 'none':
+      default:
+        return 0;
+    }
+  }
+
+  /**
+   * 计算校验字节序列（**高字节在前** 的规范顺序）。
+   * 若需要「低字节在前」，请使用 orderBytes() 或直接调用 append()。
+   * @param {Uint8Array|Array<number>|string} data 原始数据。
+   * @param {string} algorithm 算法 id。
+   * @return {Uint8Array} 校验字节序列（'none' 时长度为 0）。
+   */
+  function compute(data, algorithm) {
+    var spec = getSpec(algorithm);
+    if (spec.size === 0) {
+      return new Uint8Array(0);
+    }
+    var value = computeValue(data, algorithm);
+    var out = new Uint8Array(spec.size);
+    var i = 0;
+    // 高字节在前：从最后一个字节往前填
+    for (i = 0; i < spec.size; i++) {
+      out[spec.size - 1 - i] = (value >>> (8 * i)) & 0xFF;
+    }
+    return out;
+  }
+
+  /**
+   * 按字节序重排校验字节。
+   * @param {Uint8Array} checksumBytes compute() 返回的「高字节在前」序列。
+   * @param {string} endian 'little'（低字节在前）或 'big'（高字节在前）。
+   * @return {Uint8Array} 重排后的字节序列。
+   */
+  function orderBytes(checksumBytes, endian) {
+    var src = checksumBytes || new Uint8Array(0);
+    if (src.length <= 1) {
+      return new Uint8Array(src);
+    }
+    var out = new Uint8Array(src.length);
+    var i = 0;
+    if (endian === LITTLE_ENDIAN) {
+      for (i = 0; i < src.length; i++) {
+        out[i] = src[src.length - 1 - i];
+      }
+    } else {
+      for (i = 0; i < src.length; i++) {
+        out[i] = src[i];
+      }
+    }
+    return out;
+  }
+
+  /**
+   * 解析字节序参数，缺省时回落到算法默认字节序。
+   * @param {string} [endian] 用户指定字节序。
+   * @param {Object} spec 算法规格。
+   * @return {string} 'little' 或 'big'。
+   */
+  function resolveEndian(endian, spec) {
+    if (endian === LITTLE_ENDIAN || endian === BIG_ENDIAN) {
+      return endian;
+    }
+    return spec.defaultEndian || BIG_ENDIAN;
+  }
+
+  /**
+   * 生成完整帧：原始数据 + 按字节序追加的校验字节。
+   * @param {Uint8Array|Array<number>|string} data 原始数据。
+   * @param {string} algorithm 算法 id。
+   * @param {string} [endian] 字节序，缺省用算法默认值（MODBUS 为 little）。
+   * @return {Uint8Array} 完整帧；algorithm 为 'none' 时等同于原始数据。
+   */
+  function append(data, algorithm, endian) {
+    var spec = getSpec(algorithm);
+    var bytes = toBytes(data);
+    if (spec.size === 0) {
+      return new Uint8Array(bytes);
+    }
+    var cs = orderBytes(compute(bytes, algorithm), resolveEndian(endian, spec));
+    var out = new Uint8Array(bytes.length + cs.length);
+    out.set(bytes, 0);
+    out.set(cs, bytes.length);
+    return out;
+  }
+
+  /**
+   * 校验一帧接收数据。
+   *
+   * @param {Uint8Array|Array<number>|string} frame 完整帧（数据 + 尾部校验字节）。
+   * @param {string} algorithm 算法 id。
+   * @param {string} [endian] 字节序，缺省用算法默认值。
+   * @return {{
+   *   ok: boolean,
+   *   valid: boolean,
+   *   algorithm: string,
+   *   endian: string,
+   *   payload: Uint8Array,
+   *   expected: Uint8Array,
+   *   actual: Uint8Array,
+   *   expectedHex: string,
+   *   actualHex: string,
+   *   reason: string
+   * }} 校验结果；reason 为 'OK' 或失败原因。
+   */
+  function verify(frame, algorithm, endian) {
+    var spec = getSpec(algorithm);
+    var all = toBytes(frame);
+    var e = resolveEndian(endian, spec);
+
+    var result = {
+      ok: true,
+      valid: false,
+      algorithm: spec.id,
+      endian: e,
+      payload: new Uint8Array(0),
+      expected: new Uint8Array(0),
+      actual: new Uint8Array(0),
+      expectedHex: '',
+      actualHex: '',
+      reason: 'OK'
+    };
+
+    if (spec.size === 0) {
+      result.payload = all;
+      result.reason = '当前算法为 none，未执行校验';
+      return result;
+    }
+    if (all.length < spec.size) {
+      result.ok = false;
+      result.reason = '帧长度不足（至少需 ' + spec.size + ' 字节，实际 ' + all.length + ' 字节）';
+      return result;
+    }
+
+    var payload = all.subarray(0, all.length - spec.size);
+    var tail = all.subarray(all.length - spec.size, all.length);      // 收到的校验字节（按线上顺序）
+    var expected = orderBytes(compute(payload, algorithm), e);        // 期望的校验字节（按线上顺序）
+
+    result.payload = new Uint8Array(payload);
+    result.expected = expected;
+    result.actual = new Uint8Array(tail);
+    result.expectedHex = bytesToHex(expected);
+    result.actualHex = bytesToHex(tail);
+    result.valid = bytesToHex(expected) === bytesToHex(tail);
+    result.reason = result.valid ? 'OK' : '校验值不匹配';
+    return result;
+  }
+
+  /**
+   * 列出所有算法（供界面下拉框使用）。
+   * @return {Array<{id: string, label: string, size: number, defaultEndian: string}>} 算法元数据数组。
+   */
+  function list() {
+    return ALGORITHM_ORDER.map(function (id) {
+      var spec = ALGORITHMS[id];
+      return {
+        id: spec.id,
+        label: spec.label,
+        size: spec.size,
+        defaultEndian: spec.defaultEndian
+      };
+    });
+  }
+
+  /**
+   * 内置自检：用 CRC Catalogue 标准测试向量校验本模块实现。
+   * @return {Array<{id: string, label: string, expected: string, actual: string, pass: boolean}>} 自检结果。
+   */
+  function selfTest() {
+    var results = [];
+    ALGORITHM_ORDER.forEach(function (id) {
+      var spec = ALGORITHMS[id];
+      if (spec.kind !== 'crc') {
+        return;
+      }
+      var input = toBytes(spec.checkInput);
+      var actualValue = computeValue(input, id);
+      results.push({
+        id: id,
+        label: spec.label,
+        input: bytesToHex(input),
+        expected: '0x' + spec.check.toString(16).toUpperCase(),
+        actual: '0x' + actualValue.toString(16).toUpperCase(),
+        pass: actualValue === spec.check
+      });
+    });
+    return results;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 导出
+   * ------------------------------------------------------------------ */
+
+  return {
+    LITTLE_ENDIAN: LITTLE_ENDIAN,
+    BIG_ENDIAN: BIG_ENDIAN,
+    ALGORITHMS: ALGORITHMS,
+    ALGORITHM_ORDER: ALGORITHM_ORDER,
+    reflect: reflect,
+    toBytes: toBytes,
+    asciiToBytes: asciiToBytes,
+    parseHex: parseHex,
+    bytesToHex: bytesToHex,
+    bytesToAscii: bytesToAscii,
+    crcGeneric: crcGeneric,
+    sum8: sum8,
+    xor8: xor8,
+    lrc: lrc,
+    getSpec: getSpec,
+    compute: compute,
+    computeValue: computeValue,
+    orderBytes: orderBytes,
+    append: append,
+    verify: verify,
+    list: list,
+    selfTest: selfTest
+  };
+}));
+
+</script>
+
 <script>
 /**
  * @file 串口调试助手主逻辑（经典脚本，非 ES module，避免 file:// 下的 CORS 限制）
@@ -1632,8 +2091,6 @@ table.presult .err-tip { color: var(--err); font-size: 11.5px; }
 
   /** 校验算法模块。 */
   var CS = window.SerialChecksum;
-  /** 协议解析模块。 */
-  var PR = window.SerialProtocol;
 
   /** 接收显示分组阈值：连续 50 ms 没有新数据，则结束当前一条接收消息。 */
   var RX_DISPLAY_GAP_MS = 50;
@@ -1652,11 +2109,7 @@ table.presult .err-tip { color: var(--err); font-size: 11.5px; }
   var LS_HISTORY = 'serialDebugger.history.v1';
   /** 多指令列表 localStorage 键名。 */
   var LS_COMMAND_LISTS = 'serialDebugger.commandLists.v1';
-  /** 协议配置 localStorage 键名。 */
-  var LS_PROTO = 'serialDebugger.proto.v1';
   var LS_SERIAL = 'serialDebugger.serial.v1';
-  /** 按协议切帧时，累积缓冲区的上限（超出后丢弃前半段，防止长期无帧头导致内存增长）。 */
-  var MAX_PROTO_BUFFER = 8192;
 
   /* ================================================================ *
    * 运行时状态
@@ -1685,9 +2138,6 @@ table.presult .err-tip { color: var(--err); font-size: 11.5px; }
     history: [],        // 当前指令列表 [{text, name, mode}]
     commandLists: [],   // 多个指令列表 [{name, groups:[{name}], items:[{text,name,group}]}]
     activeList: 0,      // 当前列表下标
-    proto: null,        // 当前协议定义
-    rxBuffer: null,     // 按协议切帧时的累积缓冲区
-    enumAutoTipShown: false, // 枚举自动切换类型的提示只弹一次
     serialAutoReconnect: false, // 刷新页面后自动恢复串口连接
     serialPortInfo: null, // 最近一次授权串口的 USB 信息
     connectedOptions: null, // 当前已经打开的串口参数；未连接时为 null
@@ -1779,27 +2229,6 @@ table.presult .err-tip { color: var(--err); font-size: 11.5px; }
     btnVerify: $('btnVerify'),
     verifyResult: $('verifyResult'),
 
-    // 协议解析区
-    chkAutoParse: $('chkAutoParse'),
-    txtProtoName: $('txtProtoName'),
-    selProtoBase: $('selProtoBase'),
-    txtProtoHeader: $('txtProtoHeader'),
-    txtProtoLen: $('txtProtoLen'),
-    chkProtoChunk: $('chkProtoChunk'),
-    chkHeaderFilter: $('chkHeaderFilter'),
-    btnAddField: $('btnAddField'),
-    btnLoadSample: $('btnLoadSample'),
-    btnClearFields: $('btnClearFields'),
-    btnImportProto: $('btnImportProto'),
-    btnExportProto: $('btnExportProto'),
-    btnSaveProto: $('btnSaveProto'),
-    btnResetProto: $('btnResetProto'),
-    fileProto: $('fileProto'),
-    protoBody: $('protoBody'),
-    protoFieldHint: $('protoFieldHint'),
-    parseResult: $('parseResult'),
-    parseTargetHint: $('parseTargetHint'),
-    btnParseNow: $('btnParseNow'),
 
     toastHost: $('toastHost')
   };
@@ -2361,9 +2790,6 @@ table.presult .err-tip { color: var(--err); font-size: 11.5px; }
     if (el.chkAutoVerify.checked) {
       verifyFrame(frame, false);
     }
-    if (el.chkAutoParse && el.chkAutoParse.checked) {
-      renderParseResult();
-    }
     return frame;
   }
 
@@ -2376,10 +2802,6 @@ table.presult .err-tip { color: var(--err); font-size: 11.5px; }
       el.frameList.innerHTML = '<div class="placeholder">暂无接收帧</div>';
       return;
     }
-    // 帧头过滤开启时，帧列表里把不匹配的帧标灰，便于一眼看出哪些没被解析
-    var headerHex = (state.proto && state.proto.header) || '';
-    var headerBytes = PR ? PR.parseHex(headerHex) : null;
-    var needHeader = !!(PR && el.chkHeaderFilter.checked && headerBytes && headerBytes.length > 0);
 
     var html = '';
     var i = 0;
@@ -2387,7 +2809,6 @@ table.presult .err-tip { color: var(--err); font-size: 11.5px; }
       var f = state.frames[i];
       var preview = CS.bytesToHex(f.bytes.length > 24 ? f.bytes.subarray(0, 24) : f.bytes);
       if (f.bytes.length > 24) { preview += '…'; }
-      var matched = !needHeader || PR.matchesHeader(f.bytes, headerHex);
       var flag = '';
       if (f.result && f.result.ok) {
         flag = '<span class="flag ' + (f.result.valid ? 'ok' : 'bad') + '">' +
@@ -2396,10 +2817,9 @@ table.presult .err-tip { color: var(--err); font-size: 11.5px; }
         flag = '<span class="flag"></span>';
       }
       html += '<div class="frame-row' + (f.id === state.selectedFrameId ? ' selected' : '') +
-              '" data-frame-id="' + f.id + '" title="' + esc(CS.bytesToHex(f.bytes)) +
-              (matched ? '' : '（帧头不匹配，未解析）') + '">' +
+              '" data-frame-id="' + f.id + '" title="' + esc(CS.bytesToHex(f.bytes)) + '">' +
               '<span class="idx">#' + f.id + '</span>' +
-              '<span class="hex' + (matched ? '' : ' unparsed') + '">' + esc(preview) + '</span>' +
+              '<span class="hex">' + esc(preview) + '</span>' +
               '<span class="len">' + f.bytes.length + 'B</span>' +
               flag +
               '</div>';
@@ -2779,21 +3199,7 @@ table.presult .err-tip { color: var(--err); font-size: 11.5px; }
     state.rxBytes += data.byteLength;
     pushRxDisplay(data);
 
-    if (protoChunkEnabled()) {
-      // 按「帧头 + 帧长」切帧：先累积，再切出完整帧，剩余部分留到下次
-      var merged = concatBytes(state.rxBuffer, data);
-      if (merged.length > MAX_PROTO_BUFFER) {
-        merged = merged.subarray(merged.length - MAX_PROTO_BUFFER);
-      }
-      var out = PR.findFrames(merged, state.proto);
-      state.rxBuffer = out.rest;
-      var i = 0;
-      for (i = 0; i < out.frames.length; i++) {
-        pushRxFrame(out.frames[i], true);
-      }
-    } else {
-      pushRxFrame(data, false);
-    }
+    pushRxFrame(data, false);
 
     updateCounters();
   }
@@ -3811,443 +4217,12 @@ table.presult .err-tip { color: var(--err); font-size: 11.5px; }
                '已导出 ' + state.entries.length + ' 条日志');
   }
 
-  /* ================================================================ *
-   * 协议解析：配置读写
-   * ================================================================ */
-
-  /**
-   * 从 localStorage 载入协议；没有存档时回落到内置示例协议。
-   * @return {void}
-   */
-  function loadProto() {
-    var loaded = false;
-    try {
-      var raw = window.localStorage.getItem(LS_PROTO);
-      if (raw) {
-        state.proto = PR.normalize(JSON.parse(raw));
-        loaded = true;
-      }
-    } catch (e) {
-      // 存档损坏时回落到示例协议
-    }
-    if (!loaded) {
-      state.proto = PR.sampleProtocol();
-    }
-    syncProtoHeaderUi();
-    renderProtoTable();
-    renderParseResult();
-    updateFieldHint();
-  }
-
-  /**
-   * 把当前协议写入 localStorage。
-   * @param {boolean} [silent=false] 静默模式（自动保存时不弹提示）。
-   * @return {void}
-   */
-  function persistProto(silent) {
-    try {
-      window.localStorage.setItem(LS_PROTO, JSON.stringify(state.proto));
-      if (!silent) { toast('协议配置已保存', 'ok'); }
-    } catch (e) {
-      toast('保存失败：localStorage 不可用（隐私模式？）', 'err');
-    }
-  }
-
-  /**
-   * 把协议头部信息（名称 / 基准 / 帧头 / 帧长）同步到输入框。
-   * @return {void}
-   */
-  function syncProtoHeaderUi() {
-    el.txtProtoName.value = state.proto.name;
-    el.selProtoBase.value = String(state.proto.base);
-    el.txtProtoHeader.value = state.proto.header;
-    el.txtProtoLen.value = String(state.proto.frameLength);
-  }
-
-  /**
-   * 从输入框读回协议头部信息。
-   * @return {void}
-   */
-  function readProtoHeaderUi() {
-    state.proto.name = el.txtProtoName.value || '自定义协议';
-    state.proto.base = el.selProtoBase.value === '0' ? 0 : 1;
-    state.proto.header = el.txtProtoHeader.value || '';
-    var len = parseInt(el.txtProtoLen.value, 10);
-    state.proto.frameLength = isFinite(len) && len > 0 ? len : 0;
-  }
-
-  /**
-   * 渲染字段定义表格。
-   * 注意：仅在结构变化（增删 / 移位 / 切类型 / 载入）时调用，
-   * 普通输入走 onProtoFieldChange 就地更新模型，避免输入过程中失去焦点。
-   * @return {void}
-   */
-  function renderProtoTable() {
-    var fields = state.proto.fields;
-    if (fields.length === 0) {
-      el.protoBody.innerHTML =
-        '<tr><td colspan="12" style="padding:14px;text-align:center;color:#a89984;">' +
-        '尚未定义字段，点击「+ 新增字段」或「载入示例协议」开始</td></tr>';
-      return;
-    }
-
-    var typeOptions = '';
-    var t = 0;
-    for (t = 0; t < PR.TYPES.length; t++) {
-      typeOptions += '<option value="' + esc(PR.TYPES[t].id) + '">' + esc(PR.TYPES[t].label) + '</option>';
-    }
-
-    var html = '';
-    var i = 0;
-    for (i = 0; i < fields.length; i++) {
-      var f = fields[i];
-      var isEnum = f.type === 'enum';
-      html += '<tr data-idx="' + i + '"' + (isEnum ? ' class="row-enum"' : '') + '>' +
-        '<td class="idx-cell">' + (i + 1) + '</td>' +
-        '<td><input type="text" data-key="name" value="' + esc(f.name) + '"></td>' +
-        '<td><input type="number" data-key="offset" value="' + f.offset + '" step="1"></td>' +
-        '<td><input type="number" data-key="length" value="' + f.length + '" min="1" max="' +
-            PR.MAX_FIELD_BYTES + '" step="1" title="≥2 时按字节序合并取值"></td>' +
-        '<td><select data-key="type">' + typeOptions + '</select></td>' +
-        '<td><select data-key="endian">' +
-            '<option value="big"' + (f.endian === 'big' ? ' selected' : '') + '>高字节在前</option>' +
-            '<option value="little"' + (f.endian === 'little' ? ' selected' : '') + '>低字节在前</option>' +
-        '</select></td>' +
-        '<td><input type="number" data-key="scale" value="' + f.scale + '" step="any"></td>' +
-        '<td><input type="number" data-key="bias" value="' + f.bias + '" step="any"></td>' +
-        '<td><input type="text" data-key="unit" value="' + esc(f.unit) + '"></td>' +
-        '<td><input type="number" data-key="decimals" value="' + f.decimals + '" min="0" max="10" step="1"></td>' +
-        '<td class="enum-cell"><textarea data-key="enumText" rows="2" spellcheck="false"' +
-            ' placeholder="每行一条：值=含义&#10;如 1=加热故障" title="任何类型的字段都可编辑枚举映射；填写后自动按枚举解析">' +
-            esc(PR.enumMapToText(f.enumMap)) + '</textarea></td>' +
-        '<td class="op-cell">' +
-            '<button data-act="up" title="上移">↑</button>' +
-            '<button data-act="down" title="下移">↓</button>' +
-            '<button data-act="del" class="danger" title="删除">✕</button>' +
-        '</td>' +
-      '</tr>';
-    }
-    el.protoBody.innerHTML = html;
-
-    // 回填 select 的选中值（innerHTML 生成的 select 需要显式赋值）
-    var rows = el.protoBody.querySelectorAll('tr[data-idx]');
-    Array.prototype.forEach.call(rows, function (row) {
-      var idx = parseInt(row.getAttribute('data-idx'), 10);
-      var typeSel = row.querySelector('select[data-key="type"]');
-      if (typeSel) { typeSel.value = fields[idx].type; }
-    });
-  }
-
-  /**
-   * 字段表格的输入事件处理：就地更新模型并刷新解析结果（不重绘表格）。
-   * @param {Event} ev 事件对象。
-   * @return {void}
-   */
-  function onProtoFieldChange(ev) {
-    var node = ev.target;
-    var key = node.getAttribute ? node.getAttribute('data-key') : null;
-    if (!key) { return; }
-    if (key === 'group-order') {
-      var groupRow = node.closest ? node.closest('tr[data-group-index]') : null;
-      if (!groupRow) return;
-      var groupIndex = parseInt(groupRow.getAttribute('data-group-index'), 10);
-      var activeList = state.commandLists[state.activeList];
-      if (!activeList || !activeList.groups[groupIndex]) return;
-      activeList.groups[groupIndex].order = Math.max(1, parseInt(node.value, 10) || 1);
-      persistHistory();
-      if (ev.type === 'change') {
-        activeList.groups.sort(function (a, b) { return a.order - b.order; });
-        renderCommandGroupSelector();
-        renderHistory();
-      }
-      return;
-    }
-    var row = node.closest ? node.closest('tr[data-idx]') : null;
-    if (!row) { return; }
-    var idx = parseInt(row.getAttribute('data-idx'), 10);
-    var field = state.proto.fields[idx];
-    if (!field) { return; }
-
-    if (key === 'enumText') {
-      field.enumMap = PR.parseEnumMap(node.value);
-      // 任何类型都允许填映射；一旦填了内容就自动切到枚举解析，避免「填了却没效果」
-      if (field.enumMap.length > 0 && field.type !== 'enum') {
-        field.type = 'enum';
-        var typeSel = row.querySelector('select[data-key="type"]');
-        if (typeSel) { typeSel.value = 'enum'; }
-        if (row.className.indexOf('row-enum') < 0) {
-          row.className = (row.className + ' row-enum').trim();
-        }
-        if (!state.enumAutoTipShown) {
-          state.enumAutoTipShown = true;
-          toast('该字段已自动切换为「枚举（查表）」类型', 'ok');
-        }
-      }
-    } else if (key === 'type') {
-      field.type = node.value;
-      // 类型切换影响枚举框可用性，需要重绘表格
-      renderProtoTable();
-      renderParseResult();
-      updateFieldHint();
-      return;
-    } else if (key === 'offset' || key === 'length' || key === 'decimals') {
-      var n = parseInt(node.value, 10);
-      if (!isFinite(n)) { n = key === 'length' ? 1 : (key === 'decimals' ? 0 : 1); }
-      field[key] = n;
-    } else if (key === 'scale' || key === 'bias') {
-      var f = parseFloat(node.value);
-      field[key] = isFinite(f) ? f : (key === 'scale' ? 1 : 0);
-    } else {
-      field[key] = node.value;
-    }
-    renderParseResult();
-    updateFieldHint();
-  }
-
-  /**
-   * 字段表格的操作按钮处理（上移 / 下移 / 删除）。
-   * @param {Event} ev 事件对象。
-   * @return {void}
-   */
-  function onProtoRowAction(ev) {
-    var node = ev.target;
-    var act = node.getAttribute ? node.getAttribute('data-act') : null;
-    if (!act) { return; }
-    var row = node.closest ? node.closest('tr[data-idx]') : null;
-    if (!row) { return; }
-    var idx = parseInt(row.getAttribute('data-idx'), 10);
-    var fields = state.proto.fields;
-
-    if (act === 'del') {
-      fields.splice(idx, 1);
-    } else if (act === 'up' && idx > 0) {
-      var tmpUp = fields[idx - 1];
-      fields[idx - 1] = fields[idx];
-      fields[idx] = tmpUp;
-    } else if (act === 'down' && idx < fields.length - 1) {
-      var tmpDown = fields[idx + 1];
-      fields[idx + 1] = fields[idx];
-      fields[idx] = tmpDown;
-    }
-    renderProtoTable();
-    renderParseResult();
-    updateFieldHint();
-  }
-
-  /**
-   * 新增一个字段（起始位自动接在最后一个字段之后）。
-   * @return {void}
-   */
-  function addField() {
-    var fields = state.proto.fields;
-    var nextOffset = 1;
-    if (fields.length > 0) {
-      var last = fields[fields.length - 1];
-      nextOffset = last.offset + last.length;
-    }
-    fields.push(PR.createField({ name: '字段' + (fields.length + 1), offset: nextOffset }));
-    renderProtoTable();
-    renderParseResult();
-    updateFieldHint();
-    toast('已新增字段，可直接编辑含义', 'ok');
-  }
-
-  /**
-   * 刷新字段表下方的说明文本。
-   * @return {void}
-   */
-  function updateFieldHint() {
-    var n = state.proto.fields.length;
-    if (n === 0) {
-      el.protoFieldHint.textContent = '尚未定义字段。';
-      return;
-    }
-    var merged = 0;
-    var i = 0;
-    for (i = 0; i < n; i++) {
-      if (state.proto.fields[i].length > 1) { merged += 1; }
-    }
-    el.protoFieldHint.textContent = '共 ' + n + ' 个字段' +
-      (merged > 0 ? '（其中 ' + merged + ' 个为多字节合并）' : '') +
-      ' · 起始位按「第 1 个字节 = ' + state.proto.base + '」计算' +
-      ' · 大端示例：00 32 → 50';
-  }
-
-  /* ================================================================ *
-   * 协议解析：结果渲染
-   * ================================================================ */
-
-  /**
-   * 渲染当前目标帧的解析结果。
-   * @return {void}
-   */
-  function renderParseResult() {
-    if (!PR) { return; }
-    var fields = state.proto.fields;
-
-    if (fields.length === 0) {
-      el.parseResult.innerHTML = '<div class="placeholder">尚未定义字段。点击「+ 新增字段」或「载入示例协议」开始。</div>';
-      el.parseTargetHint.textContent = '目标：—';
-      return;
-    }
-
-    var frame = targetFrame();
-    if (!frame) {
-      el.parseResult.innerHTML = '<div class="placeholder">暂无接收帧。可在发送区构造数据后点击「发送」（离线模式会记入日志），或打开串口接收数据。</div>';
-      el.parseTargetHint.textContent = '目标：—';
-      return;
-    }
-
-    // 帧头过滤：开启后只解析以配置帧头开头的帧
-    var headerHex = state.proto.header || '';
-    var headerBytes = PR.parseHex(headerHex);
-    var filterOn = el.chkHeaderFilter.checked && headerBytes.length > 0;
-    var matched = !filterOn || PR.matchesHeader(frame.bytes, headerHex);
-
-    el.parseTargetHint.textContent = '目标：#' + frame.id + '（' + frame.bytes.length + ' 字节）' +
-      (state.selectedFrameId === frame.id ? ' · 已选中' : ' · 最近帧') +
-      (matched ? '' : ' · 帧头不匹配');
-
-    var warnHtml = '';
-    var showFrame = frame;
-
-    if (!matched) {
-      var lead = frame.bytes.length > headerBytes.length
-        ? frame.bytes.subarray(0, headerBytes.length)
-        : frame.bytes;
-
-      // 向前回溯，找最近一条帧头匹配的帧：继续显示它上一次成功解析的结果，
-      // 避免解析区被「不匹配」提示刷成空白，来回对比时看不到数据。
-      var curIdx = state.frames.indexOf(frame);
-      var prev = null;
-      var k = 0;
-      for (k = curIdx - 1; k >= 0; k--) {
-        if (PR.matchesHeader(state.frames[k].bytes, headerHex)) {
-          prev = state.frames[k];
-          break;
-        }
-      }
-
-      if (!prev) {
-        el.parseResult.innerHTML =
-          '<div class="parse-warn">⚠ 当前帧 #' + frame.id + ' 帧头不匹配，已跳过解析。' +
-          '此前还没有成功解析过的帧。</div>' +
-          '<div class="parse-head">' +
-          '期望帧头：<b>' + esc(CS.bytesToHex(headerBytes)) + '</b><br>' +
-          '实际开头：<b>' + esc(CS.bytesToHex(lead)) + '</b><br>' +
-          '完整帧　：' + esc(CS.bytesToHex(frame.bytes)) +
-          '</div>';
-        return;
-      }
-
-      showFrame = prev;
-      warnHtml =
-        '<div class="parse-warn">' +
-        '⚠ 当前帧 #' + frame.id + ' 帧头不匹配（期望 <b>' + esc(CS.bytesToHex(headerBytes)) +
-        '</b>，实际 <b>' + esc(CS.bytesToHex(lead)) + '</b>），已跳过解析。<br>' +
-        '以下继续显示最近一次成功解析的帧 #' + prev.id + '（' + prev.bytes.length + ' 字节）。' +
-        '</div>';
-    }
-
-    var result = PR.parseFrame(showFrame.bytes, state.proto);
-    var html = warnHtml +
-      '<div class="parse-head">' + esc(CS.bytesToHex(showFrame.bytes)) + '</div>';
-    html += '<table class="presult"><thead><tr>' +
-            '<th>字节位</th><th>字段名称</th><th>原始 HEX</th><th>解析值</th><th>含义</th>' +
-            '</tr></thead><tbody>';
-
-    var i = 0;
-    for (i = 0; i < result.fields.length; i++) {
-      var item = result.fields[i];
-      var pos = item.from === item.to ? String(item.from) : (item.from + '-' + item.to);
-      var mean = item.meaning || '';
-      var meanCls = '';
-      if (item.type === 'enum' && mean) {
-        if (mean.indexOf('未定义') === 0) { meanCls = 'unknown'; }
-        else if (item.raw !== 0) { meanCls = 'alarm'; }
-        else { meanCls = 'normal'; }
-      }
-      var valueText = item.text || '—';
-      html += '<tr' + (item.error ? ' class="err"' : '') + '>' +
-        '<td class="pos">' + esc(pos) + '</td>' +
-        '<td class="name">' + esc(item.name) + '</td>' +
-        '<td class="hex">' + esc(item.rawHex || '—') + '</td>' +
-        '<td class="val">' + esc(valueText) + '</td>' +
-        '<td class="mean ' + meanCls + '">' +
-          (item.error ? '<span class="err-tip">' + esc(item.error) + '</span>' : esc(mean)) +
-        '</td>' +
-      '</tr>';
-    }
-    html += '</tbody></table>';
-
-    if (result.errors.length > 0) {
-      html += '<div class="small" style="color:#cc241d;margin-top:6px;">⚠ ' +
-              esc(result.errors.join('；')) + '</div>';
-    }
-    el.parseResult.innerHTML = html;
-  }
-
-  /**
-   * 判断当前是否启用「按协议切帧」。
-   * @return {boolean} 启用返回 true。
-   */
-  function protoChunkEnabled() {
-    if (!PR || !state.proto || !el.chkProtoChunk.checked) { return false; }
-    var header = PR.parseHex(state.proto.header);
-    return header.length > 0 || state.proto.frameLength > 0;
-  }
-
-  /**
-   * 拼接两个字节序列。
-   * @param {Uint8Array|null} a 前段，可为 null。
-   * @param {Uint8Array} b 后段。
-   * @return {Uint8Array} 拼接结果。
-   */
   function concatBytes(a, b) {
     if (!a || a.length === 0) { return new Uint8Array(b); }
     var out = new Uint8Array(a.length + b.length);
     out.set(a, 0);
     out.set(b, a.length);
     return out;
-  }
-
-  /* ================================================================ *
-   * 协议解析：导入导出
-   * ================================================================ */
-
-  /**
-   * 把当前协议导出为 JSON 文件。
-   * @return {void}
-   */
-  function exportProto() {
-    var text = JSON.stringify(state.proto, null, 2);
-    var fileName = 'protocol-' + fmtFileStamp(Date.now()) + '.json';
-    saveFileAs(fileName, text, 'application/json;charset=utf-8', '协议已导出');
-  }
-
-  /**
-   * 从 JSON 文本导入协议。
-   * @param {string} text JSON 文本。
-   * @return {void}
-   */
-  function importProto(text) {
-    var obj = null;
-    try {
-      obj = JSON.parse(text);
-    } catch (e) {
-      toast('导入失败：不是合法的 JSON', 'err');
-      return;
-    }
-    if (!obj || typeof obj !== 'object' || !Array.isArray(obj.fields)) {
-      toast('导入失败：缺少 fields 字段数组', 'err');
-      return;
-    }
-    state.proto = PR.normalize(obj);
-    syncProtoHeaderUi();
-    renderProtoTable();
-    renderParseResult();
-    updateFieldHint();
-    toast('已导入 ' + state.proto.fields.length + ' 个字段', 'ok');
   }
 
   /* ================================================================ *
@@ -4440,7 +4415,6 @@ table.presult .err-tip { color: var(--err); font-size: 11.5px; }
       for (i = 0; i < state.frames.length; i++) {
         if (state.frames[i].id === id) {
           verifyFrame(state.frames[i], true);
-          renderParseResult();
           break;
         }
       }
@@ -4454,103 +4428,10 @@ table.presult .err-tip { color: var(--err); font-size: 11.5px; }
       state.selectedFrameId = frame.id;
       renderFrameList();
       verifyFrame(frame, true);
-      renderParseResult();
     });
     el.chkAutoVerify.addEventListener('change', function () {
       if (el.chkAutoVerify.checked && state.frames.length > 0) {
         verifyFrame(state.frames[state.frames.length - 1], false);
-      }
-    });
-
-    // 协议解析区
-    // 头部信息：输入即生效
-    [el.txtProtoName, el.txtProtoHeader, el.txtProtoLen].forEach(function (node) {
-      node.addEventListener('input', function () {
-        readProtoHeaderUi();
-        // 帧头变了会影响解析过滤与帧列表标灰
-        renderFrameList();
-        renderParseResult();
-        updateFieldHint();
-      });
-    });
-    el.selProtoBase.addEventListener('change', function () {
-      readProtoHeaderUi();
-      renderParseResult();
-      updateFieldHint();
-    });
-    el.chkProtoChunk.addEventListener('change', function () {
-      state.rxBuffer = null;
-      if (el.chkProtoChunk.checked && !protoChunkEnabled()) {
-        toast('请先在「帧头 HEX」或「固定帧长」中配置至少一项', 'warn');
-      }
-    });
-    el.chkHeaderFilter.addEventListener('change', function () {
-      // 切换过滤会改变帧列表的标灰状态与解析结果，两处都要刷新
-      renderFrameList();
-      renderParseResult();
-    });
-
-    // 字段表格：输入就地更新，按钮走动作分发
-    el.protoBody.addEventListener('input', onProtoFieldChange);
-    el.protoBody.addEventListener('change', onProtoFieldChange);
-    el.protoBody.addEventListener('click', onProtoRowAction);
-
-    el.btnAddField.addEventListener('click', addField);
-    el.btnLoadSample.addEventListener('click', function () {
-      state.proto = PR.sampleProtocol();
-      syncProtoHeaderUi();
-      renderProtoTable();
-      renderParseResult();
-      updateFieldHint();
-      toast('已载入示例协议，字段含义可任意编辑', 'ok');
-    });
-    el.btnClearFields.addEventListener('click', function () {
-      state.proto.fields = [];
-      renderProtoTable();
-      renderParseResult();
-      updateFieldHint();
-      toast('字段已清空', 'warn');
-    });
-    el.btnSaveProto.addEventListener('click', function () {
-      readProtoHeaderUi();
-      persistProto(false);
-    });
-    el.btnResetProto.addEventListener('click', function () {
-      state.proto = PR.normalize({ name: '自定义协议', base: 1, header: '', frameLength: 0, fields: [] });
-      syncProtoHeaderUi();
-      renderProtoTable();
-      renderParseResult();
-      updateFieldHint();
-      persistProto(true);
-      toast('已恢复为空协议', 'warn');
-    });
-    el.btnExportProto.addEventListener('click', exportProto);
-    el.btnImportProto.addEventListener('click', function () {
-      el.fileProto.click();
-    });
-    el.fileProto.addEventListener('change', function () {
-      var file = el.fileProto.files && el.fileProto.files[0];
-      if (!file) { return; }
-      var reader = new FileReader();
-      reader.onload = function () {
-        importProto(String(reader.result));
-      };
-      reader.onerror = function () {
-        toast('读取文件失败', 'err');
-      };
-      reader.readAsText(file, 'utf-8');
-      // 允许重复选择同一个文件
-      el.fileProto.value = '';
-    });
-
-    el.chkAutoParse.addEventListener('change', function () {
-      if (el.chkAutoParse.checked) { renderParseResult(); }
-    });
-    el.btnParseNow.addEventListener('click', function () {
-      renderParseResult();
-      var frame = targetFrame();
-      if (!frame) {
-        toast('暂无接收帧可解析', 'warn');
       }
     });
 
@@ -4859,8 +4740,7 @@ table.presult .err-tip { color: var(--err); font-size: 11.5px; }
    */
 
   function init() {
-    // 先绑定页面事件并初始化指令列表。指令列表只使用自身的数据结构，
-    // 不依赖 checksum.js / protocol.js，模块缺失时也必须保持可操作。
+    // 先绑定页面事件并初始化指令列表；校验算法模块已内嵌在本页面中。
     bindEvents();
     ['rttHost', 'rttPort', 'rttChannel'].forEach(function (id) { $(id).addEventListener('change', function () { if (!state.port) setRttUiConnected(false, '未连接'); }); });
     loadHistory();
@@ -4877,22 +4757,6 @@ table.presult .err-tip { color: var(--err); font-size: 11.5px; }
       el.supportText.textContent = 'checksum.js 加载失败';
       el.supportBadge.className = 'badge is-err';
       toast('checksum.js 未加载，指令列表仍可使用；校验和发送预览功能不可用', 'err', 8000);
-    }
-
-    // 协议模块缺失不应影响指令列表、串口接收显示等独立功能。
-    if (PR) {
-      var protoTest = PR.selfTest();
-      var protoFailed = protoTest.filter(function (r) { return !r.pass; });
-      if (protoFailed.length > 0) {
-        toast('协议解析自检失败：' + protoFailed.map(function (r) { return r.name; }).join(', '), 'err', 8000);
-      }
-      loadProto();
-    } else {
-      if (CS) {
-        el.supportText.textContent = 'protocol.js 加载失败';
-        el.supportBadge.className = 'badge is-err';
-      }
-      toast('protocol.js 未加载，指令列表仍可使用；协议解析功能不可用', 'err', 8000);
     }
 
     loadSerialState();
@@ -4919,7 +4783,7 @@ table.presult .err-tip { color: var(--err); font-size: 11.5px; }
     setRttUiConnected(false, '未连接');
     if (CS) updatePreview();
     updateCounters();
-    if (CS && PR) renderFrameList();
+    if (CS) renderFrameList();
 
     if (supported) {
       // 只有浏览器已经授予当前页面串口权限时才能静默恢复；
