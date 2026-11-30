@@ -4657,14 +4657,16 @@ table.presult .err-tip { color: var(--err); font-size: 11.5px; }
   }
 
   async function openPort() {
-    if (rttSocket && (rttSocket.readyState === WebSocket.OPEN || rttSocket.readyState === WebSocket.CONNECTING)) {
+    if (rttSocket && (rttSocket.readyState === WebSocket.OPEN ||
+                      rttSocket.readyState === WebSocket.CONNECTING)) {
       toast('RTT 桥接服务正在连接或已经连接', 'warn');
       return;
     }
 
     var host = $('rttHost').value.trim() || '127.0.0.1';
     var port = Number($('rttPort').value);
-    var channel = Number($('rttChannel').value);
+    var channel = Number($('rttChannel').value) || 0;
+
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
       toast('RTT TCP 端口无效', 'err');
       return;
@@ -4678,18 +4680,56 @@ table.presult .err-tip { color: var(--err); font-size: 11.5px; }
     el.btnOpen.disabled = true;
     pushEntry('SYS', '连接本地 RTT WebSocket 桥接服务 ws://127.0.0.1:8765');
 
+    var socket;
+    var settled = false;
+    var connectTimer = null;
+
     try {
-      rttSocket = new WebSocket('ws://127.0.0.1:8765');
-      rttSocket.onopen = function () {
-        rttSocket.send(JSON.stringify({ type: 'connect', host: host, port: port, channel: channel }));
+      socket = new WebSocket('ws://127.0.0.1:8765');
+      rttSocket = socket;
+
+      // 若 WebSocket 握手一直没有完成，主动超时并恢复连接按钮，
+      // 避免界面永久停留在“正在连接桥接服务”。
+      connectTimer = window.setTimeout(function () {
+        if (socket.readyState === WebSocket.CONNECTING) {
+          pushEntry('SYS', '连接桥接服务超时：请确认 server.py 正在运行，并监听 127.0.0.1:8765');
+          try { socket.close(); } catch (e) {}
+          if (rttSocket === socket) rttSocket = null;
+          state.port = null;
+          state.writer = null;
+          state.reading = false;
+          setRttUiConnected(false, '桥接服务连接超时');
+          el.btnOpen.disabled = false;
+        }
+      }, 5000);
+
+      socket.onopen = function () {
+        if (connectTimer !== null) {
+          window.clearTimeout(connectTimer);
+          connectTimer = null;
+        }
+        pushEntry('SYS', 'WebSocket 桥接已建立，正在请求 RTT TCP ' + host + ':' + port);
+        // 保持与旧版页面一致的连接消息格式。
+        socket.send(JSON.stringify({
+          type: 'connect',
+          host: host,
+          port: port,
+          channel: channel
+        }));
       };
-      rttSocket.onmessage = function (event) {
+
+      socket.onmessage = function (event) {
         var msg;
-        try { msg = JSON.parse(event.data); }
-        catch (e) { pushEntry('SYS', '收到无效的桥接消息'); return; }
+        try {
+          msg = JSON.parse(event.data);
+        } catch (e) {
+          pushEntry('SYS', '收到无效的桥接消息：' + String(event.data).slice(0, 120));
+          return;
+        }
 
         if (msg.type === 'status') {
           if (msg.state === 'connected') {
+            settled = true;
             state.port = {
               writable: {
                 getWriter: function () {
@@ -4698,10 +4738,15 @@ table.presult .err-tip { color: var(--err); font-size: 11.5px; }
                       if (!rttSocket || rttSocket.readyState !== WebSocket.OPEN) {
                         throw new Error('RTT WebSocket 已断开');
                       }
+
+                      // 旧版桥接协议使用 UTF-8 文本 data 字段。
+                      // 将新界面的字节帧转换为文本，避免发送旧 server.py
+                      // 不识别的 encoding: "base64" 扩展字段。
+                      var bytes = frame instanceof Uint8Array ? frame : new Uint8Array(frame);
+                      var textData = new TextDecoder('utf-8').decode(bytes);
                       rttSocket.send(JSON.stringify({
                         type: 'tx',
-                        encoding: 'base64',
-                        data: bytesToBase64(frame)
+                        data: textData
                       }));
                     },
                     close: async function () {}
@@ -4718,42 +4763,68 @@ table.presult .err-tip { color: var(--err); font-size: 11.5px; }
             state.writer = null;
             state.reading = false;
             setRttUiConnected(false, msg.message || 'RTT 连接失败');
+            el.btnOpen.disabled = false;
             pushEntry('SYS', msg.message || 'RTT 连接失败');
             toast(msg.message || 'RTT 连接失败', 'err');
           }
         } else if (msg.type === 'rx') {
+          // RX 数据沿用桥接服务返回的 Base64 格式。
           var binary = atob(msg.data || '');
           var bytes = new Uint8Array(binary.length);
-          for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+          for (var i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+          }
           if (bytes.length) handleRxData(bytes);
         } else if (msg.type === 'error') {
           pushEntry('SYS', 'RTT 错误：' + msg.message);
-          toast(msg.message, 'err');
+          toast(msg.message || 'RTT 桥接错误', 'err');
         }
       };
-      rttSocket.onerror = function () {
-        pushEntry('SYS', '无法连接本地桥接服务。请先启动 Python server.py');
+
+      socket.onerror = function () {
+        if (connectTimer !== null) {
+          window.clearTimeout(connectTimer);
+          connectTimer = null;
+        }
+        pushEntry('SYS', '无法连接本地 WebSocket 桥接服务。请确认 server.py 正在运行，地址为 ws://127.0.0.1:8765');
         state.port = null;
         state.writer = null;
         state.reading = false;
         setRttUiConnected(false, '桥接服务不可用');
         el.btnOpen.disabled = false;
       };
-      rttSocket.onclose = function () {
+
+      socket.onclose = function (event) {
+        if (connectTimer !== null) {
+          window.clearTimeout(connectTimer);
+          connectTimer = null;
+        }
         var wasConnected = !!state.port;
         state.port = null;
         state.writer = null;
         state.reading = false;
+        if (rttSocket === socket) rttSocket = null;
         stopPeriodic();
         if (state.presetPeriodicRunning) stopPresetPeriodic(false);
         setRttUiConnected(false, '未连接');
-        if (wasConnected) pushEntry('SYS', 'RTT WebSocket 已关闭');
+        el.btnOpen.disabled = false;
+        if (wasConnected) {
+          pushEntry('SYS', 'RTT WebSocket 已关闭');
+        } else if (!settled && event && event.code !== 1000) {
+          pushEntry('SYS', 'WebSocket 连接关闭，code=' + event.code +
+                    (event.reason ? '，原因：' + event.reason : ''));
+        }
       };
     } catch (err) {
+      if (connectTimer !== null) window.clearTimeout(connectTimer);
+      if (rttSocket === socket) rttSocket = null;
       state.port = null;
+      state.writer = null;
+      state.reading = false;
       setRttUiConnected(false, '连接失败');
       el.btnOpen.disabled = false;
       toast('连接失败：' + (err && err.message ? err.message : String(err)), 'err');
+      pushEntry('SYS', '连接失败：' + (err && err.message ? err.message : String(err)));
     }
   }
 
