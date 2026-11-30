@@ -1,0 +1,4948 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>J-Link RTT 调试助手</title>
+<style>
+/* ==================================================================
+   设计令牌（Gruvbox 深色主题）
+   ================================================================== */
+:root {
+  --bg: #282828;
+  --card: #32302f;
+  --border: #504945;
+  --border-strong: #665c54;
+  --text: #ebdbb2;
+  --muted: #a89984;
+  --primary: #458588;
+  --primary-soft: #3c3836;
+  --primary-dark: #076678;
+  --ok: #98971a;
+  --ok-soft: #3c3a22;
+  --err: #cc241d;
+  --err-soft: #3c1f1e;
+  --warn: #d79921;
+  --warn-soft: #3c3120;
+  --rx: #83a598;
+  --tx: #d3869b;
+  --cs: #d3869b;
+  --cs-soft: #3b3036;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Monaco, "Courier New", monospace;
+  --radius: 6px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* ==================================================================
+   头部
+   ================================================================== */
+.app-header {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.app-header h1 {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0;
+  letter-spacing: .3px;
+}
+.app-header .subtitle {
+  color: var(--muted);
+  font-size: 12px;
+}
+.spacer { flex: 1 1 auto; }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #3c3836;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.badge .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--border-strong);
+  display: inline-block;
+}
+.badge.is-ok { color: var(--ok); background: var(--ok-soft); border-color: #b7dfc8; }
+.badge.is-ok .dot { background: var(--ok); }
+.badge.is-err { color: var(--err); background: var(--err-soft); border-color: #7c2b26; }
+.badge.is-err .dot { background: var(--err); }
+
+/* ==================================================================
+   布局
+   ================================================================== */
+.container {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: minmax(420px, 1fr) minmax(420px, 1.15fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.tx-card-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+@media (max-width: 1080px) {
+  .grid-2 { grid-template-columns: 1fr; }
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  position: relative;
+  min-width: 260px;
+  min-height: 80px;
+}
+.card-resize-handle {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  z-index: 10;
+  background: linear-gradient(135deg, transparent 0 45%, var(--border-strong) 46% 52%, transparent 53% 62%, var(--border-strong) 63% 69%, transparent 70%);
+  opacity: .8;
+}
+.card-resize-handle:hover { opacity: 1; }
+.card-resize-handle-left-bottom {
+  position: absolute;
+  left: 1px;
+  bottom: 1px;
+  width: 16px;
+  height: 16px;
+  cursor: nesw-resize;
+  z-index: 10;
+  background: linear-gradient(45deg, transparent 0 45%, var(--border-strong) 46% 52%, transparent 53% 62%, var(--border-strong) 63% 69%, transparent 70%);
+  opacity: .8;
+}
+.card-resize-handle-left-bottom:hover { opacity: 1; }
+
+.card > header { cursor: grab; }
+.card.card-dragging > header { cursor: grabbing; }
+.card.card-dragging { z-index: 100; }
+.card > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  background: #3c3836;
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: .3px;
+}
+.card > header .hint {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 12px;
+}
+.card > .body { padding: 14px; }
+
+/* 可调高度的接收卡片：内容区域跟随卡片一起伸缩 */
+.card:has(#rxDataPanel) {
+  display: flex;
+  flex-direction: column;
+  min-height: 80px;
+}
+.card:has(#rxDataPanel) > .body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.card:has(#rxDataPanel) > .body > #rxDataPanel {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* ==================================================================
+   表单控件
+   ================================================================== */
+label.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+label.field > span { font-weight: 500; }
+
+input[type="text"], input[type="number"], select, textarea {
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: #32302f;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  padding: 5px 8px;
+  outline: none;
+  width: 100%;
+  min-width: 0;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(29, 78, 216, .15);
+}
+input:disabled, select:disabled, textarea:disabled {
+  background: #3c3836;
+  color: var(--muted);
+  cursor: not-allowed;
+}
+textarea {
+  font-family: var(--mono);
+  font-size: 13px;
+  resize: vertical;
+  line-height: 1.6;
+}
+select { cursor: pointer; }
+
+button {
+  font-family: inherit;
+  font-size: 13px;
+  padding: 6px 14px;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: #32302f;
+  color: #ffffff;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .12s, border-color .12s;
+}
+button:hover:not(:disabled) { background: #45403d; border-color: var(--primary); }
+button:active:not(:disabled) { background: #504945; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+button.primary { background: var(--primary); border-color: var(--primary); color: #ffffff; font-weight: 500; }
+button.primary:hover:not(:disabled) { background: var(--primary-dark); border-color: var(--primary-dark); }
+button.danger { border-color: #7c2b26; color: #ffffff; }
+button.danger:hover:not(:disabled) { background: var(--err-soft); border-color: var(--err); }
+button.sm { padding: 3px 9px; font-size: 12px; }
+
+.row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.row.tight { gap: 6px; }
+.params-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+.check input { cursor: pointer; }
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.segmented label {
+  padding: 4px 12px;
+  font-size: 12.5px;
+  cursor: pointer;
+  background: #32302f;
+  border-right: 1px solid var(--border);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.segmented label:last-child { border-right: none; }
+.segmented input { display: none; }
+.segmented input:checked + span { color: var(--primary); font-weight: 600; }
+.segmented label:has(input:checked) { background: var(--primary-soft); }
+
+/* ==================================================================
+   提示条
+   ================================================================== */
+.banner {
+  display: none;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: var(--radius);
+  border: 1px solid #7c2b26;
+  background: var(--err-soft);
+  color: #fb4934;
+  font-size: 13px;
+}
+.banner.show { display: flex; }
+.banner strong { display: block; margin-bottom: 2px; }
+.banner.warn { border-color: #806b3a; background: var(--warn-soft); color: var(--warn); }
+.banner.info { border-color: #665c54; background: var(--primary-soft); color: var(--primary-dark); }
+
+/* ==================================================================
+   发送区
+   ================================================================== */
+.preview {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #2d2d2d;
+  padding: 9px 11px;
+  font-family: var(--mono);
+  font-size: 13px;
+  word-break: break-all;
+  min-height: 44px;
+  line-height: 1.7;
+}
+.preview .cs { background: var(--cs-soft); color: var(--cs); font-weight: 700; border-radius: 3px; padding: 0 2px; }
+.preview .empty { color: var(--muted); font-family: inherit; }
+.preview-meta {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+.preview-meta .tag {
+  display: inline-block;
+  background: var(--cs-soft);
+  color: var(--cs);
+  border-radius: 3px;
+  padding: 0 5px;
+  margin-right: 6px;
+}
+.auto-append-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border: 1px solid #665c54;
+  background: var(--primary-soft);
+  border-radius: 4px;
+  margin: 10px 0;
+}
+.auto-append-box .check { font-size: 13px; font-weight: 600; color: var(--primary-dark); }
+.auto-append-box .check input { width: 15px; height: 15px; }
+
+/* ==================================================================
+   接收区
+   ================================================================== */
+.rx-view {
+  height: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #2d2d2d;
+  padding: 8px 10px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.75;
+  /* 不自动折行；超出可视宽度时使用横向滚动条 */
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+.rx-view .line {
+  padding: 0 2px;
+  width: max-content;
+  min-width: 100%;
+  white-space: pre;
+}
+.rx-view .line-tx { color: var(--tx); }
+.rx-view .line-tx .ts,
+.rx-view .line-tx .dir,
+.rx-view .line-tx .payload { color: inherit; }
+.rx-view .ts { color: var(--muted); }
+.rx-view .line-rx .ts { display: inline; color: var(--muted); }
+.rx-view .dir { font-weight: 700; }
+.rx-view .dir-rx { color: var(--rx); }
+.rx-view .dir-tx { color: var(--tx); }
+.rx-view .payload { color: var(--text); }
+.rx-view .cs { background: var(--cs-soft); color: var(--cs); font-weight: 700; border-radius: 3px; padding: 0 2px; }
+.rx-view .sys { color: var(--warn); font-style: italic; }
+.rx-view .placeholder { color: var(--muted); font-family: inherit; }
+
+.counters {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+.counters b { color: var(--text); font-weight: 600; }
+
+/* 帧列表 */
+.frame-list {
+  height: 168px;
+  overflow-y: visible;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #2d2d2d;
+}
+.frame-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 9px;
+  font-family: var(--mono);
+  font-size: 12px;
+  cursor: pointer;
+  border-bottom: 1px solid #45403d;
+  white-space: nowrap;
+}
+.frame-row:last-child { border-bottom: none; }
+.frame-row:hover { background: #45403d; }
+.frame-row.selected { background: var(--primary-soft); }
+.frame-row .idx { color: var(--muted); min-width: 34px; }
+.frame-row .hex { overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; }
+.frame-row .hex.unparsed { color: var(--muted); opacity: .6; }
+.frame-row .len { color: var(--muted); }
+.frame-row .flag { font-weight: 700; min-width: 16px; text-align: center; }
+.frame-row .flag.ok { color: var(--ok); }
+.frame-row .flag.bad { color: var(--err); }
+.frame-list .placeholder { padding: 10px; color: var(--muted); font-size: 12px; }
+
+.verify-result {
+  margin-top: 8px;
+  padding: 9px 11px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: #3c3836;
+  font-size: 12.5px;
+  font-family: var(--mono);
+  min-height: 38px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.verify-result.ok { border-color: #b7dfc8; background: var(--ok-soft); color: var(--ok); }
+.verify-result.bad { border-color: #7c2b26; background: var(--err-soft); color: var(--err); }
+.verify-result .k { color: var(--muted); }
+.verify-result.ok .k, .verify-result.bad .k { opacity: .8; }
+
+/* ==================================================================
+   Toast
+   ================================================================== */
+#toastHost {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-end;
+  pointer-events: none;
+}
+.toast {
+  max-width: 380px;
+  padding: 9px 14px;
+  border-radius: var(--radius);
+  background: #1d2021;
+  color: #32302f;
+  font-size: 13px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
+  animation: toast-in .18s ease-out;
+  pointer-events: auto;
+}
+.toast.ok { background: var(--ok); }
+.toast.err { background: var(--err); }
+.toast.warn { background: var(--warn); }
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==================================================================
+   页脚
+   ================================================================== */
+.app-footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 6px 0 18px;
+}
+
+.section-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 12px 0;
+}
+.sub-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0 0 6px;
+  letter-spacing: .4px;
+}
+.mono { font-family: var(--mono); }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+
+/* ==================================================================
+   指令列表（发送历史表格）
+   ================================================================== */
+.preset-list {
+  max-height: 420px;
+  overflow-y: auto;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #32302f;
+}
+table.preset {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+table.preset th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #3c3836;
+  text-align: left;
+  padding: 5px 7px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+table.preset td {
+  padding: 2px 4px;
+  border-bottom: 1px solid #45403d;
+  vertical-align: middle;
+}
+table.preset tr:last-child td { border-bottom: none; }
+table.preset tr:hover td { background: #3a3634; }
+table.preset input {
+  font-size: 12px;
+  padding: 3px 5px;
+  font-family: var(--mono);
+}
+table.preset input[data-key="name"] { font-family: inherit; }
+table.preset select { font-size: 12px; padding: 3px 5px; min-width: 0; }
+table.preset td.op-cell { white-space: nowrap; text-align: center; }
+table.preset td.op-cell button {
+  padding: 2px 7px;
+  font-size: 11px;
+  margin: 0 1px;
+  line-height: 1.4;
+}
+table.preset tr.command-group-row td { background: var(--bg2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); cursor: default; }
+    table.preset tr.command-group-row:hover td { background: var(--bg2); }
+    table.preset .group-toggle { min-width: 28px; margin-right: 8px; padding: 2px 6px; }
+    table.preset .group-count { margin-left: 10px; color: var(--muted); font-size: 12px; font-weight: normal; }
+    table.preset tr.row-flash td { background: var(--ok-soft); }
+table.preset .placeholder-cell {
+  padding: 14px;
+  text-align: center;
+  color: var(--muted);
+  font-family: inherit;
+}
+
+/* ==================================================================
+   协议解析（自定义字段）
+   ================================================================== */
+.proto-toolbar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.proto-wrap {
+  max-height: 320px;
+  overflow: visible;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #32302f;
+}
+table.proto {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+table.proto th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #3c3836;
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+table.proto td {
+  padding: 3px 5px;
+  border-bottom: 1px solid #45403d;
+  vertical-align: middle;
+}
+table.proto tr:last-child td { border-bottom: none; }
+/* 指令数据编辑弹窗 */
+.command-data-dialog { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.55); z-index: 1000; padding: 20px; }
+.command-data-dialog.open { display: flex; }
+.command-data-dialog-box { width: min(760px, 96vw); max-height: 90vh; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border-strong); border-radius: 7px; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
+.command-data-dialog-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #3c3836; border-bottom: 1px solid var(--border); font-weight: 600; }
+.command-data-dialog-body { padding: 14px; overflow: visible; }
+.command-data-dialog-body textarea { width: 100%; min-height: 240px; box-sizing: border-box; font-family: var(--mono); font-size: 14px; line-height: 1.6; resize: vertical; }
+.command-data-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border); }
+.command-data-cell { min-width: 220px; }
+.command-data-button { display: block; width: 100%; max-width: 100%; overflow: hidden; text-overflow: ellipsis; text-align: left; font-family: var(--mono); font-size: 12px; padding: 4px 7px; }
+.command-data-empty { color: var(--muted); font-family: inherit; }
+
+table.proto input,
+table.proto select,
+table.proto textarea {
+  font-size: 12px;
+  padding: 3px 5px;
+  width: 100%;
+}
+table.proto textarea {
+  font-family: var(--mono);
+  resize: vertical;
+  min-height: 30px;
+  line-height: 1.4;
+}
+table.proto td.idx-cell {
+  color: var(--muted);
+  font-family: var(--mono);
+  text-align: center;
+  width: 30px;
+}
+table.proto td.op-cell { white-space: nowrap; text-align: center; }
+table.proto td.op-cell button {
+  padding: 2px 6px;
+  font-size: 11px;
+  margin: 0 1px;
+}
+table.proto tr.row-enum td.enum-cell { background: #352f35; }
+
+.parse-box {
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #2d2d2d;
+  padding: 10px 12px;
+  min-height: 56px;
+  max-height: 340px;
+  overflow: visible;
+  font-size: 12.5px;
+}
+.parse-box .placeholder { color: var(--muted); }
+.parse-head {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 8px;
+  word-break: break-all;
+}
+.parse-warn {
+  border: 1px solid #806b3a;
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-radius: 4px;
+  padding: 7px 10px;
+  font-size: 12px;
+  line-height: 1.65;
+  margin-bottom: 9px;
+  word-break: break-all;
+}
+.parse-warn b { font-family: var(--mono); }
+.parse-caption {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+table.presult {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+table.presult th {
+  text-align: left;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+table.presult td {
+  padding: 4px 8px;
+  border-bottom: 1px solid #45403d;
+  vertical-align: top;
+}
+table.presult tr:last-child td { border-bottom: none; }
+table.presult .pos { font-family: var(--mono); color: var(--muted); white-space: nowrap; }
+table.presult .name { font-weight: 600; }
+table.presult .hex { font-family: var(--mono); color: var(--muted); word-break: break-all; }
+table.presult .val { font-family: var(--mono); font-weight: 600; color: var(--primary); }
+table.presult .mean.normal { color: var(--ok); }
+table.presult .mean.alarm { color: var(--warn); font-weight: 600; }
+table.presult .mean.unknown { color: var(--muted); }
+table.presult tr.err { background: #32302f6f6; }
+table.presult tr.err .val { color: var(--err); }
+table.presult .err-tip { color: var(--err); font-size: 11.5px; }
+
+/* ==================================================================
+   接收区可折叠 / 放大面板
+   ================================================================== */
+.rx-panel {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 10px;
+  background: #32302f;
+}
+.rx-panel:first-of-type { margin-top: 0; }
+.rx-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  background: #3c3836;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+}
+.rx-panel-head:hover { background: #45403d; }
+.rx-panel-title { font-size: 12px; font-weight: 600; }
+.rx-panel-arrow {
+  color: var(--muted);
+  width: 12px;
+  text-align: center;
+  transition: transform .12s;
+}
+.rx-panel.collapsed .rx-panel-arrow { transform: rotate(-90deg); }
+.rx-panel.collapsed .rx-panel-body { display: none; }
+.rx-panel.collapsed .rx-panel-head { border-bottom: none; }
+.rx-panel-body { padding: 8px; }
+
+/* 接收数据块随外层卡片高度同步伸缩 */
+#rxDataPanel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+#rxDataPanel .rx-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+#rxDataPanel .rx-view {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.rx-panel .rx-view, .rx-panel .frame-list { border: none; border-radius: 0; }
+.rx-panel .verify-result { margin-top: 0; }
+.rx-panel.is-large .rx-view { height: 560px; }
+.rx-panel.is-large .frame-list { height: 360px; }
+.rx-panel.is-large .verify-result { min-height: 180px; max-height: 360px; overflow: visible; }
+.rx-panel-toggle { min-width: 28px; padding-left: 6px !important; padding-right: 6px !important; }
+
+
+/* ==================================================================
+   顶层方块折叠：折叠后仅保留标题栏一行
+   ================================================================== */
+.card > header .card-collapse-btn {
+  min-width: 28px;
+  padding: 2px 7px;
+  line-height: 1.4;
+}
+.card.card-collapsed > .body { display: none; }
+.card.card-collapsed {
+  height: auto !important;
+  min-height: 0 !important;
+}
+.card.card-collapsed > header { border-bottom: none; }
+
+
+
+/* 指令列表交互修复：隔离左右卡片层叠上下文，避免接收面板覆盖左侧操作区。 */
+.main-panels { position:relative; isolation:isolate; }
+#commandListSection { position:relative !important; z-index:2 !important; pointer-events:auto !important; }
+#commandListSection .body, #commandListSection .body * { pointer-events:auto; }
+.main-panels > .rx-mirror-card, .main-panels > .card:has(#rxDataPanel) { position:relative !important; z-index:1 !important; }
+#commandListSection .card-resize-handle, #commandListSection .card-resize-handle-left-bottom { z-index:3; }
+
+/* 四个页面 Tab：左侧窄导航，右侧显示当前页面 */
+.workspace-layout { display:grid; grid-template-columns:132px minmax(0,1fr); gap:12px; align-items:stretch; min-width:0; }
+.tool-sidebar { min-width:0; }
+.tool-tabs { display:flex; flex-direction:column; gap:5px; padding:5px; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); position:sticky; top:10px; }
+.tool-tab { width:100%; text-align:center; white-space:nowrap; padding:8px 5px; color:var(--text); background:transparent; border-color:transparent; font-size:12px; }
+.tool-tab.active { color:#fff; background:var(--primary); border-color:var(--primary); }
+.workspace-main { min-width:0; min-height:0; }
+.tool-tab-panels { min-width:0; height:100%; }
+.tool-tab-pane { display:none; min-width:0; height:100%; }
+.tool-tab-pane.active { display:block; }
+.tool-tab-pane > .card, .tool-tab-pane > .rx-panel { width:100% !important; max-width:100%; min-width:0; height:auto !important; left:auto !important; top:auto !important; }
+.main-panels { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; align-items:stretch; min-width:0; height:100%; }
+.main-panels > .card { position:relative !important; left:auto !important; top:auto !important; transform:none !important; width:100% !important; max-width:100%; min-width:0; height:min(78vh,900px) !important; min-height:420px; }
+.main-panels > #commandListSection > .body { overflow:auto; min-height:0; }
+.main-panels > .card:has(#rxDataPanel) { height:min(78vh,900px) !important; }
+.main-panels > .card:has(#rxDataPanel) > .body { flex:1 1 auto; overflow:hidden; }
+@media (max-width:760px) {
+ .workspace-layout { grid-template-columns:minmax(0,1fr); gap:8px; }
+ .tool-tabs { position:static; flex-direction:row; flex-wrap:wrap; }
+ .tool-tab { width:auto; flex:1 1 0; }
+ .main-panels { grid-template-columns:minmax(0,1fr); }
+ .main-panels > .card { height:auto !important; min-height:360px; }
+}
+@media (min-width:761px) {
+ html,body { min-height:100%; }
+ .container { width:100%; max-width:none; min-height:calc(100vh - 58px); margin:0; padding:12px; }
+ .workspace-layout { min-height:calc(100vh - 118px); }
+ .workspace-main { display:flex; }
+ .tool-tab-panels { flex:1 1 auto; }
+ .main-panels > .card, .main-panels > .card:has(#rxDataPanel) { height:min(calc(100vh - 150px),1000px) !important; min-height:0; }
+}
+
+
+/* 数据发送 Tab：发送与接收左右并列，复用原接收面板及其控件 */
+.send-panels { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+.send-panels > .card, .send-panels > .card:has(#rxDataPanel) { height:min(calc(100vh - 150px),1000px) !important; min-height:0; }
+.send-panels > .card > .body { min-height:0; overflow:auto; }
+.send-panels > .card:has(#rxDataPanel) { display:flex; flex-direction:column; overflow:hidden; }
+.send-panels > .card:has(#rxDataPanel) > .body { flex:1 1 auto; min-height:0; overflow:hidden; display:flex; flex-direction:column; }
+.send-panels #rxDataPanel { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+.send-panels #rxDataPanel .rx-panel-body { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+.send-panels #rxDataPanel .rx-view { flex:1 1 auto; min-height:0; }
+@media (max-width:760px) { .send-panels { grid-template-columns:minmax(0,1fr); } .send-panels > .card, .send-panels > .card:has(#rxDataPanel) { height:auto !important; min-height:360px; } }
+
+/* 指令/接收页保留主接收区；数据发送页显示同步副本 */
+.workspace-panels { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+.workspace-panels > .card { height:min(calc(100vh - 150px),1000px) !important; min-height:0; }
+.workspace-panels > .card:has(#rxDataPanel) { display:flex; flex-direction:column; overflow:hidden; }
+.workspace-panels > .card:has(#rxDataPanel) > .body { flex:1 1 auto; min-height:0; overflow:hidden; display:flex; flex-direction:column; }
+.workspace-panels #rxDataPanel { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+.workspace-panels #rxDataPanel .rx-panel-body { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+.workspace-panels #rxDataPanel .rx-view { flex:1 1 auto; min-height:0; }
+.send-panels > .rx-mirror-card { display:flex; flex-direction:column; overflow:hidden; }
+.send-panels > .rx-mirror-card > .body { flex:1 1 auto; min-height:0; overflow:hidden; display:flex; flex-direction:column; }
+.send-panels .rx-mirror-card .rx-panel { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+.send-panels .rx-mirror-card .rx-panel-body { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+.send-panels .rx-mirror-card .rx-view { flex:1 1 auto; min-height:0; }
+@media (max-width:760px) { .workspace-panels { grid-template-columns:minmax(0,1fr); } .workspace-panels > .card { height:auto !important; min-height:360px; } }
+</style>
+</head>
+<body>
+<header class="app-header">
+<h1>J-Link RTT 调试助手</h1>
+<span class="subtitle">RTT · HEX / ASCII · 校验计算 · 指令列表 · 协议解析</span>
+<span class="spacer"></span>
+<button id="btnResetCardLayout" type="button">恢复默认布局</button>
+<label class="check" title="使用 File System Access API 弹出「另存为」对话框；不支持时自动回退为直接下载">
+<input id="chkAskSavePath" type="checkbox"/> 导出时选择保存位置
+  </label>
+<span class="badge" id="supportBadge"><span class="dot"></span><span id="supportText">检测中…</span></span>
+<span class="badge" id="portBadge"><span class="dot"></span><span id="portText">未连接</span></span>
+</header>
+<div class="container">
+<!-- 浏览器不支持提示 -->
+<div class="banner" id="unsupportedBanner">
+<div>
+<strong>RTT WebSocket 桥接服务尚未连接</strong>
+      请先启动本机 Python RTT 桥接服务（server.py），并确认 J-Link RTT Telnet 服务已开启。浏览器通过
+      <b>ws://127.0.0.1:8765</b> 连接桥接服务。
+      
+      <br/>
+<b>离线模式仍然可用</b>：下方的校验计算、帧预览、Hex/ASCII 转换功能不受影响，可当作纯校验工具使用。
+    </div>
+</div>
+<!-- ===================== 串口连接区 ===================== -->
+<div class="workspace-layout"><aside class="tool-sidebar"><div aria-label="功能页面" class="tool-tabs" role="tablist"><button aria-controls="tool-pane-connection" aria-selected="false" class="tool-tab" data-tab="connection" role="tab" type="button">串口连接</button><button aria-controls="tool-pane-checksum" aria-selected="false" class="tool-tab" data-tab="checksum" role="tab" type="button">发送校验</button><button aria-controls="tool-pane-send" aria-selected="false" class="tool-tab" data-tab="send" role="tab" type="button">数据发送</button><button aria-controls="tool-pane-workspace" aria-selected="true" class="tool-tab active" data-tab="workspace" role="tab" type="button">指令 / 接收</button></div></aside><main class="workspace-main"><div class="tool-tab-panels"><div class="tool-tab-pane" data-pane="connection" id="tool-pane-connection" role="tabpanel">
+<section class="card workspace-card">
+<header>J-Link RTT 连接 <span class="hint" id="portInfo">J-Link RTT Telnet · 127.0.0.1:19021</span></header>
+<div class="body">
+<div class="params-grid" id="rttSettings" style="display:flex;">
+<label class="field" style="grid-column: span 2;">
+<span>J-Link RTT Telnet 主机</span>
+<input id="rttHost" type="text" value="127.0.0.1" spellcheck="false"/>
+</label>
+<label class="field">
+<span>RTT TCP 端口</span>
+<input id="rttPort" type="number" min="1" max="65535" value="19021"/>
+</label>
+<label class="field">
+<span>RTT Channel</span>
+<select id="rttChannel"><option value="0" selected>0</option></select>
+</label>
+</div>
+<div class="small muted" style="margin-top:8px;">网页通过本机 WebSocket 桥接服务连接 J-Link RTT Telnet。默认 WebSocket：127.0.0.1:8765。</div>
+<div class="params-grid" style="display:none;">
+<label class="field"><span>波特率</span><select id="selBaud"><option value="115200" selected>115200</option><option value="custom">自定义…</option></select></label>
+<label class="field" id="customBaudField" style="display:none;"><span>自定义波特率</span><input id="txtCustomBaud" type="number" value="115200"/></label>
+<label class="field"><span>数据位</span><select id="selDataBits"><option value="8" selected>8</option></select></label>
+<label class="field"><span>停止位</span><select id="selStopBits"><option value="1" selected>1</option></select></label>
+<label class="field"><span>校验位</span><select id="selParity"><option value="none" selected>none</option></select></label>
+<label class="field"><span>流控</span><select id="selFlow"><option value="none" selected>none</option></select></label>
+</div>
+<div class="section-divider"></div>
+<div class="row">
+<button class="sm" id="btnSelectPort" type="button">隐藏参数</button>
+<button class="primary" id="btnOpen" type="button">连接 RTT</button>
+<button class="danger" id="btnClose" type="button" disabled>断开 RTT</button>
+<span class="spacer"></span>
+<span class="small muted" id="portParamsHint">WebSocket：127.0.0.1:8765 · RTT TCP：127.0.0.1:19021 · Channel 0</span>
+</div>
+</div>
+</section>
+</div><div class="tool-tab-pane" data-pane="checksum" id="tool-pane-checksum" role="tabpanel"><section class="rx-panel workspace-card" id="txChecksumPanel">
+<div class="rx-panel-head" data-collapse-panel="txChecksumPanel">
+<span class="rx-panel-arrow">▼</span>
+<span class="rx-panel-title">发送校验设置</span>
+<span class="spacer"></span>
+<span class="hint">校验算法 / 字节序 / 自动追加</span>
+</div>
+<div class="rx-panel-body">
+<div class="params-grid">
+<label class="field" style="grid-column: span 2;">
+<span>校验算法</span>
+<select id="selAlgo"></select>
+</label>
+<label class="field">
+<span>校验字节序</span>
+<select id="selEndian">
+<option value="little">低字节在前（小端）</option>
+<option value="big">高字节在前（大端）</option>
+<option value="auto">按算法默认</option>
+</select>
+</label>
+</div>
+<div class="auto-append-box">
+<label class="check">
+<input id="chkAutoAppend" type="checkbox"/> 自动追加校验到帧尾
+            </label>
+<span class="small muted">开启后，发送时自动把校验字节拼在数据末尾</span>
+</div>
+</div>
+</section></div><div class="tool-tab-pane" data-pane="send" id="tool-pane-send" role="tabpanel"><div class="main-panels send-panels"><section class="card workspace-card">
+<header>
+        数据发送
+        <span class="spacer"></span>
+<span class="hint" id="txCountHint">TX 0 B</span>
+</header>
+<div class="body">
+<div class="row" style="margin-bottom:10px;">
+<div class="segmented">
+<label><input checked="" name="txMode" type="radio" value="hex"/><span>HEX</span></label>
+<label><input name="txMode" type="radio" value="ascii"/><span>ASCII</span></label>
+</div>
+<span class="spacer"></span>
+<label class="check" id="wrapAddCrLf" style="display:none;">
+<input id="chkAddCrLf" type="checkbox"/> 结尾追加 \r\n
+          </label>
+</div>
+<label class="field">
+<span id="txInputLabel">发送数据（HEX，支持空格 / 逗号 / 0x 前缀分隔）</span>
+<textarea id="txInput" rows="4" spellcheck="false">01 03 00 00 00 01</textarea>
+</label>
+<div class="small muted" id="txParseHint" style="margin-top:4px;"></div>
+<div class="sub-title">最终发送帧预览</div>
+<div class="preview" id="previewFrame"><span class="empty">—</span></div>
+<div class="preview-meta" id="previewMeta">共 0 字节</div>
+<div class="section-divider"></div>
+<div class="row">
+<button class="primary" id="btnSend">发送</button>
+<label class="check">
+<input id="chkPeriodic" type="checkbox"/> 定时发送
+          </label>
+<label class="field" style="flex: 0 0 110px;">
+<span>周期(ms)</span>
+<input id="txtPeriod" min="10" step="10" type="number" value="1000"/>
+</label>
+</div>
+</div>
+</section><section class="card workspace-card rx-mirror-card">
+<header>
+        接收数据
+        <span class="spacer"></span>
+<span class="counters">
+<span>RX <b id="mirror-rxCount">0</b> B</span>
+<span>TX <b id="mirror-txCount">0</b> B</span>
+<span>帧 <b id="mirror-frameCount">0</b></span>
+</span>
+</header>
+<div class="body">
+<div class="row tight" style="margin-bottom:10px;">
+<div class="segmented">
+<label><input checked="" name="mirror-rxMode" type="radio" value="hex"/><span>HEX</span></label>
+<label><input name="mirror-rxMode" type="radio" value="ascii"/><span>ASCII</span></label>
+</div>
+<span class="spacer"></span>
+<label class="check"><input checked="" id="mirror-chkTimestamp" type="checkbox"/> 时间戳</label>
+<label class="check"><input checked="" id="mirror-chkAutoScroll" type="checkbox"/> 自动滚动</label>
+<label class="check"><input id="mirror-chkPause" type="checkbox"/> 暂停显示</label>
+</div>
+<div class="rx-panel" id="mirror-rxDataPanel">
+<div class="rx-panel-body">
+<div class="rx-view" id="mirror-rxView"><div class="placeholder">等待数据…（连接 RTT 后，接收到的数据会显示在这里）</div></div>
+<div class="row" style="margin-top:10px;">
+<button class="sm" id="mirror-btnClearRx">清空</button>
+<button class="sm" id="mirror-btnExportTxt">导出 .txt</button>
+<button class="sm" id="mirror-btnExportLog">导出 .log</button>
+<span class="spacer"></span>
+<span class="small muted" id="mirror-rxHint"></span>
+</div>
+</div>
+</div>
+</div>
+</section></div></div><div class="tool-tab-pane active" data-pane="workspace" id="tool-pane-workspace" role="tabpanel"><div class="main-panels workspace-panels"><section class="card" id="commandListSection">
+        <header>
+          指令列表
+          <span class="spacer"></span>
+          <span class="hint">点 ▶ 直接发送</span>
+          <label class="check" title="发送指令列表项目时追加字节 0D"><input type="checkbox" id="chkCommandAppendCr"> 追加 \r</label>
+          <label class="check" title="发送指令列表项目时追加字节 0A"><input type="checkbox" id="chkCommandAppendLf"> 追加 \n</label>
+          <label class="check" title="发送指令列表项目时追加字节 0D 0A"><input type="checkbox" id="chkCommandAppendCrLf"> 追加 \r\n</label>
+          <span class="hint" id="presetHint">共 0 条</span>
+        </header>
+        <div class="body">
+        <div class="preset-list">
+          <table class="preset">
+            <thead>
+              <tr>
+                <th style="width:46px;">定时</th>
+                <th style="width:64px;">顺序</th>
+                <th style="width:92px;">延时(ms)</th>
+                <th style="width:20%;">名称</th>
+                <th style="width:120px;">分组</th>
+                <th style="width:86px;">格式</th>
+                <th>数据</th>
+                <th style="width:82px;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="presetBody"></tbody>
+          </table>
+        </div>
+
+        <div class="row tight" style="margin-top:10px;">
+          <span class="spacer"></span>
+          <select id="selCommandList" title="选择指令列表" style="width:auto;min-width:130px;padding:3px 6px;"></select>
+          <select id="selCommandGroup" title="选择指令分组" style="width:auto;min-width:110px;padding:3px 6px;"></select>
+          <button class="sm" id="btnAddCommandGroup">+ 分组</button>
+          <button class="sm" id="btnRenameCommandGroup">分组改名</button>
+          <button class="sm danger" id="btnDeleteCommandGroup">删分组</button>
+          <button class="sm" id="btnAddCommandList">+ 列表</button>
+          <button class="sm" id="btnRenameCommandList">改名</button>
+          <button class="sm danger" id="btnDeleteCommandList">删列表</button>
+          <button class="sm" id="btnImportCommands">导入当前</button>
+          <button class="sm" id="btnExportCommands">导出当前</button>
+          <button class="sm" id="btnImportAllCommands">导入全部</button>
+          <button class="sm" id="btnExportAllCommands">导出全部</button>
+          <button class="sm primary" id="btnAddPreset">+ 新增指令</button>
+          <button class="sm danger" id="btnClearHistory">清空</button>
+          <span class="spacer"></span>
+          <label class="check"><input type="checkbox" id="chkPresetPeriodic"> 定时发送已勾选</label>
+          <button class="sm primary" id="btnPresetPeriodic">启动定时</button>
+          <input type="file" id="fileCommands" accept=".json" style="display:none;">
+          <input type="file" id="fileAllCommands" accept=".json" style="display:none;">
+        </div>
+
+        </div>
+      </section><section class="card workspace-card">
+<header>
+        接收数据
+        <span class="spacer"></span>
+<span class="counters">
+<span>RX <b id="rxCount">0</b> B</span>
+<span>TX <b id="txCount">0</b> B</span>
+<span>帧 <b id="frameCount">0</b></span>
+</span>
+</header>
+<div class="body">
+<div class="row tight" style="margin-bottom:10px;">
+<div class="segmented">
+<label><input checked="" name="rxMode" type="radio" value="hex"/><span>HEX</span></label>
+<label><input name="rxMode" type="radio" value="ascii"/><span>ASCII</span></label>
+</div>
+<span class="spacer"></span>
+<label class="check"><input checked="" id="chkTimestamp" type="checkbox"/> 时间戳</label>
+<label class="check"><input checked="" id="chkAutoScroll" type="checkbox"/> 自动滚动</label>
+<label class="check"><input id="chkPause" type="checkbox"/> 暂停显示</label>
+</div>
+<div class="rx-panel" id="rxDataPanel">
+<div class="rx-panel-body">
+<div class="rx-view" id="rxView"><div class="placeholder">等待数据…（连接 RTT 后，接收到的数据会显示在这里）</div></div>
+<div class="row" style="margin-top:10px;">
+<button class="sm" id="btnClearRx">清空</button>
+<button class="sm" id="btnExportTxt">导出 .txt</button>
+<button class="sm" id="btnExportLog">导出 .log</button>
+<span class="spacer"></span>
+<span class="small muted" id="rxHint"></span>
+</div>
+</div>
+</div>
+</div>
+</section></div></div></div></main></div>
+<!-- ===================== 协议解析区 ===================== -->
+<section class="card" hidden="" id="protocolParseSection">
+<header>
+      协议解析 · 自定义字段含义
+      <span class="spacer"></span>
+<span class="hint">长度 ≥ 2 即多字节合并取值；改动即时生效</span>
+<label class="check"><input id="chkAutoParse" type="checkbox"/> 收到即解析</label>
+</header>
+<div class="body">
+<div class="row">
+<label class="field" style="flex:1 1 200px;">
+<span>协议名称</span>
+<input id="txtProtoName" spellcheck="false" type="text" value="自定义协议"/>
+</label>
+<label class="field" style="flex:0 0 168px;">
+<span>起始位基准</span>
+<select id="selProtoBase">
+<option selected="" value="1">第 1 个字节记为 1</option>
+<option value="0">第 1 个字节记为 0</option>
+</select>
+</label>
+<label class="field" style="flex:0 0 190px;">
+<span>帧头 HEX（切帧 + 解析过滤用，可留空）</span>
+<input id="txtProtoHeader" placeholder="如 70 00 A1" spellcheck="false" type="text"/>
+</label>
+<label class="field" style="flex:0 0 118px;">
+<span>固定帧长（0=自动）</span>
+<input id="txtProtoLen" min="0" step="1" type="number" value="0"/>
+</label>
+<label class="check" title="按「帧头 + 帧长」切分接收流，替代 30ms 时间间隔分帧">
+<input id="chkProtoChunk" type="checkbox"/> 按协议切帧
+        </label>
+<label class="check" title="开启后只解析以帧头开头的帧；其它帧只显示原始 HEX，不逐字段解析">
+<input id="chkHeaderFilter" type="checkbox"/> 仅解析帧头匹配的帧
+        </label>
+</div>
+<div class="section-divider"></div>
+<div class="proto-toolbar">
+<button class="sm primary" id="btnAddField">+ 新增字段</button>
+<button class="sm" id="btnLoadSample">载入示例协议</button>
+<button class="sm danger" id="btnClearFields">清空字段</button>
+<span class="spacer"></span>
+<button class="sm" id="btnImportProto">导入 JSON</button>
+<button class="sm" id="btnExportProto">导出 JSON</button>
+<button class="sm" id="btnSaveProto">保存配置</button>
+<button class="sm" id="btnResetProto">恢复默认</button>
+<input accept=".json,.txt" id="fileProto" style="display:none;" type="file"/>
+</div>
+<div class="proto-wrap" style="margin-top:8px;">
+<table class="proto">
+<thead>
+<tr>
+<th style="min-width:28px;"></th>
+<th style="min-width:128px;">字段名称</th>
+<th style="min-width:58px;">起始位</th>
+<th style="min-width:52px;">长度</th>
+<th style="min-width:100px;">类型</th>
+<th style="min-width:84px;">字节序</th>
+<th style="min-width:58px;">系数</th>
+<th style="min-width:58px;">偏置</th>
+<th style="min-width:54px;">单位</th>
+<th style="min-width:50px;">小数</th>
+<th style="min-width:200px;">枚举映射（每行 值=含义）</th>
+<th style="min-width:92px;">操作</th>
+</tr>
+</thead>
+<tbody id="protoBody"></tbody>
+</table>
+</div>
+<div class="small muted" id="protoFieldHint" style="margin-top:6px;"></div>
+<div class="section-divider"></div>
+<div class="row" style="align-items:center;">
+<div class="sub-title" style="margin:0;">解析结果</div>
+<span class="spacer"></span>
+<span class="small muted" id="parseTargetHint">目标：最近一帧</span>
+<button class="sm primary" id="btnParseNow">解析选中/最近帧</button>
+</div>
+<div class="parse-box" id="parseResult">
+<div class="placeholder">暂无解析结果。定义字段后接收数据，或点击「解析选中/最近帧」。</div>
+</div>
+</div>
+</section>
+<footer class="app-footer">
+    纯前端实现 · 无构建依赖 · 数据仅在浏览器本地处理，不会上传到任何服务器
+  </footer>
+<div aria-hidden="true" class="command-data-dialog" id="commandDataDialog">
+<div aria-labelledby="commandDataDialogTitle" aria-modal="true" class="command-data-dialog-box" role="dialog">
+<div class="command-data-dialog-head">
+<span id="commandDataDialogTitle">编辑指令数据</span>
+<span class="spacer"></span>
+<span class="hint" id="commandDataDialogName"></span>
+</div>
+<div class="command-data-dialog-body">
+<div class="row tight" style="margin-bottom:8px;">
+<label class="check"><input name="commandDataDialogMode" type="radio" value="hex"/> HEX</label>
+<label class="check"><input name="commandDataDialogMode" type="radio" value="ascii"/> ASCII</label>
+</div>
+<textarea autocomplete="off" id="commandDataDialogText" spellcheck="false"></textarea>
+</div>
+<div class="command-data-dialog-foot">
+<button id="btnCommandDataCancel" type="button">取消</button>
+<button class="primary" id="btnCommandDataOk" type="button">确定</button>
+</div>
+</div>
+</div><section class="card" hidden="" id="rxFramesSection">
+<header>
+        接收帧列表 · 校验结果
+        <span class="spacer"></span>
+<span class="hint">接收帧与校验结果独立成块</span>
+</header>
+<div class="body">
+<div class="rx-panel" id="rxFramesPanel">
+<div class="rx-panel-head" data-collapse-panel="rxFramesPanel">
+<span class="rx-panel-arrow">▼</span>
+<span class="rx-panel-title">接收帧列表</span>
+<span class="spacer"></span>
+<label class="check"><input id="chkAutoVerify" type="checkbox"/> 收到即校验</label>
+<button class="sm primary" id="btnVerify">校验选中/最近帧</button>
+</div>
+<div class="rx-panel-body">
+<div class="frame-list" id="frameList">
+<div class="placeholder">暂无接收帧</div>
+</div>
+</div>
+</div>
+<div class="rx-panel" id="rxVerifyPanel">
+<div class="rx-panel-head" data-collapse-panel="rxVerifyPanel">
+<span class="rx-panel-arrow">▼</span>
+<span class="rx-panel-title">校验结果</span>
+<span class="spacer"></span>
+</div>
+<div class="rx-panel-body">
+<div class="verify-result" id="verifyResult"><span class="k">尚未校验。选择上方某一帧后点击「校验选中/最近帧」。</span></div>
+</div>
+</div>
+</div>
+</section></div>
+<div id="toastHost"></div>
+<script src="checksum.js"></script>
+<script src="protocol.js"></script>
+<script>
+/**
+ * @file 串口调试助手主逻辑（经典脚本，非 ES module，避免 file:// 下的 CORS 限制）
+ */
+(function () {
+  'use strict';
+
+
+  /* 顶层方块鼠标拖动调整大小，并把布局保存到 localStorage。 */
+  var CARD_LAYOUT_KEY = 'serial_debug_card_layout_v1';
+  var cardLayout = {};
+  try {
+    cardLayout = JSON.parse(window.localStorage.getItem(CARD_LAYOUT_KEY) || '{}');
+    if (!cardLayout || typeof cardLayout !== 'object') cardLayout = {};
+  } catch (e) {
+    cardLayout = {};
+  }
+
+  var allCards = Array.prototype.slice.call(document.querySelectorAll('.card'));
+
+  function cardRect(card) {
+    return card.getBoundingClientRect();
+  }
+
+  function overlaps(a, b) {
+    var ra = cardRect(a);
+    var rb = cardRect(b);
+    return ra.left < rb.right && ra.right > rb.left && ra.top < rb.bottom && ra.bottom > rb.top;
+  }
+
+  /*
+   * 只允许无重叠移动：主动方框移动到其他方框时，拒绝这次移动。
+   * 不推挤、不绕路、不改变其他方框的位置。
+   */
+  function cardCanPlaceAt(card, left, top) {
+    var oldLeft = card.style.left;
+    var oldTop = card.style.top;
+    card.style.left = Math.round(left) + 'px';
+    card.style.top = Math.round(top) + 'px';
+
+    var boundary = card.offsetParent || document.documentElement;
+    var parentWidth = boundary.clientWidth || window.innerWidth;
+    var parentHeight = boundary.clientHeight || window.innerHeight;
+    var parentRect = boundary.getBoundingClientRect ? boundary.getBoundingClientRect() : { left: 0, top: 0 };
+    var r = card.getBoundingClientRect();
+    var inside = r.left >= parentRect.left && r.top >= parentRect.top &&
+                 r.right <= parentRect.left + parentWidth &&
+                 r.bottom <= parentRect.top + parentHeight;
+
+    var collision = false;
+    if (inside) {
+      for (var i = 0; i < allCards.length; i++) {
+        var other = allCards[i];
+        if (other === card) continue;
+        var o = other.getBoundingClientRect();
+        if (r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top) {
+          collision = true;
+          break;
+        }
+      }
+    }
+
+    card.style.left = oldLeft;
+    card.style.top = oldTop;
+    return inside && !collision;
+  }
+
+  function resolveCardCollisions(activeCard) {
+    /* 保留函数名，调用处无需改变；返回值表示当前位置是否可用。 */
+    var left = parseFloat(activeCard.style.left) || 0;
+    var top = parseFloat(activeCard.style.top) || 0;
+    return cardCanPlaceAt(activeCard, left, top);
+  }
+
+  function saveAllCardLayouts() {
+    for (var i = 0; i < allCards.length; i++) {
+      var card = allCards[i];
+      var layoutId = card.getAttribute('data-card-layout-id') || String(i);
+      var rect = card.getBoundingClientRect();
+      var left = parseFloat(card.style.left);
+      var top = parseFloat(card.style.top);
+      cardLayout[layoutId] = {
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+        left: Number.isFinite(left) ? Math.round(left) : 0,
+        top: Number.isFinite(top) ? Math.round(top) : 0,
+        collapsed: card.classList.contains('card-collapsed')
+      };
+    }
+    try {
+      window.localStorage.setItem(CARD_LAYOUT_KEY, JSON.stringify(cardLayout));
+    } catch (e) {}
+  }
+
+  /*
+   * 刷新时恢复完整布局。
+   * 不重新计算、不自动推挤、不根据当前内容重新排版；只恢复用户上次保存的
+   * 宽、高、相对位置和折叠状态。requestAnimationFrame 再执行两次，确保浏览器
+   * 已完成首轮 grid/flex 布局后仍使用保存值，避免刷新时出现跳动。
+   */
+  function restoreAllCardLayouts() {
+    for (var i = 0; i < allCards.length; i++) {
+      var card = allCards[i];
+      var layoutId = card.getAttribute('data-card-layout-id') || String(i);
+      var savedLayout = cardLayout[layoutId];
+      if (!savedLayout) continue;
+
+      if (Number.isFinite(savedLayout.width) && savedLayout.width >= 260) {
+        card.style.width = Math.round(savedLayout.width) + 'px';
+      }
+      if (Number.isFinite(savedLayout.height) && savedLayout.height >= 80) {
+        card.style.height = Math.round(savedLayout.height) + 'px';
+      }
+      if (Number.isFinite(savedLayout.left)) {
+        card.style.left = Math.round(savedLayout.left) + 'px';
+      }
+      if (Number.isFinite(savedLayout.top)) {
+        card.style.top = Math.round(savedLayout.top) + 'px';
+      }
+      if (savedLayout.collapsed === true) {
+        card.classList.add('card-collapsed');
+      } else if (savedLayout.collapsed === false) {
+        card.classList.remove('card-collapsed');
+      }
+    }
+  }
+
+  /* 鼠标位于卡片内时，滚轮只作用于卡片内部可滚动区域；
+     到达顶部/底部后也不继续把滚动传递给整页。 */
+  document.addEventListener('wheel', function (ev) {
+    var card = ev.target && ev.target.closest ? ev.target.closest('.card') : null;
+    if (!card) return;
+
+    var node = ev.target;
+    var scrollable = null;
+    while (node && node !== card) {
+      if (node.nodeType === 1) {
+        var cs = window.getComputedStyle(node);
+        var canScrollY = (cs.overflowY === 'auto' || cs.overflowY === 'scroll') &&
+          node.scrollHeight > node.clientHeight;
+        if (canScrollY) {
+          scrollable = node;
+          break;
+        }
+      }
+      node = node.parentElement;
+    }
+
+    ev.preventDefault();
+
+    if (scrollable && ev.deltaY) {
+      scrollable.scrollTop += ev.deltaY;
+    }
+  }, { passive: false });
+
+  document.querySelectorAll('.card').forEach(function (card, cardIndex) {
+    var layoutId = card.getAttribute('data-card-layout-id') || String(cardIndex);
+    var savedLayout = cardLayout[layoutId];
+    if (savedLayout) {
+      if (Number.isFinite(savedLayout.width) && savedLayout.width >= 260) {
+        card.style.width = Math.round(savedLayout.width) + 'px';
+      }
+      if (Number.isFinite(savedLayout.height) && savedLayout.height >= 80) {
+        card.style.height = Math.round(savedLayout.height) + 'px';
+      }
+      if (Number.isFinite(savedLayout.left)) {
+        card.style.left = Math.round(savedLayout.left) + 'px';
+      }
+      if (Number.isFinite(savedLayout.top)) {
+        card.style.top = Math.round(savedLayout.top) + 'px';
+      }
+      if (savedLayout.collapsed === true) {
+        card.classList.add('card-collapsed');
+      }
+    }
+
+    function saveCardLayout() {
+      var rect = card.getBoundingClientRect();
+      var left = parseFloat(card.style.left);
+      cardLayout[layoutId] = {
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+        left: Number.isFinite(left) ? Math.round(left) : 0,
+        top: Number.isFinite(parseFloat(card.style.top)) ? Math.round(parseFloat(card.style.top)) : 0
+      };
+      try {
+        window.localStorage.setItem(CARD_LAYOUT_KEY, JSON.stringify(cardLayout));
+      } catch (e) {
+        // localStorage 不可用时不影响拖动
+      }
+    }
+
+    var handle = document.createElement('div');
+    handle.className = 'card-resize-handle';
+    handle.title = '拖动调整方框大小';
+    card.appendChild(handle);
+
+    var leftHandle = document.createElement('div');
+    leftHandle.className = 'card-resize-handle-left-bottom';
+    leftHandle.title = '拖动调整方框大小';
+    card.appendChild(leftHandle);
+
+    function bindResize(handle, fromLeft) {
+      var resizing = false;
+      var startX = 0;
+      var startY = 0;
+      var startW = 0;
+      var startH = 0;
+      var startOffsetLeft = 0;
+
+      handle.addEventListener('pointerdown', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        resizing = true;
+        startX = ev.clientX;
+        startY = ev.clientY;
+        startW = card.getBoundingClientRect().width;
+        startH = card.getBoundingClientRect().height;
+        startOffsetLeft = parseFloat(card.style.left) || 0;
+        handle.setPointerCapture(ev.pointerId);
+        document.body.style.userSelect = 'none';
+      });
+
+      handle.addEventListener('pointermove', function (ev) {
+        if (!resizing) return;
+        var dx = ev.clientX - startX;
+        var dy = ev.clientY - startY;
+        var w = Math.max(260, Math.round(startW + (fromLeft ? -dx : dx)));
+        var h = Math.max(80, Math.round(startH + dy));
+        var oldW = card.style.width;
+        var oldH = card.style.height;
+        var oldLeft = card.style.left;
+        card.style.width = w + 'px';
+        card.style.height = h + 'px';
+        if (fromLeft) {
+          card.style.left = Math.round(startOffsetLeft + dx) + 'px';
+        }
+        if (!resolveCardCollisions(card)) {
+          card.style.width = oldW;
+          card.style.height = oldH;
+          card.style.left = oldLeft;
+        }
+        saveAllCardLayouts();
+      });
+
+      function stopResize() {
+        if (!resizing) return;
+        resizing = false;
+        document.body.style.userSelect = '';
+        saveAllCardLayouts();
+      }
+      handle.addEventListener('pointerup', stopResize);
+      handle.addEventListener('pointercancel', stopResize);
+    }
+
+    bindResize(handle, false);
+    bindResize(leftHandle, true);
+  });
+
+  /* 刷新后的最终恢复：不触发碰撞检测，保证位置不会被自动推开。 */
+  restoreAllCardLayouts();
+  window.requestAnimationFrame(function () {
+    restoreAllCardLayouts();
+    window.requestAnimationFrame(function () {
+      restoreAllCardLayouts();
+    });
+  });
+
+  var resetLayoutBtn = document.getElementById('btnResetCardLayout');
+  if (resetLayoutBtn) {
+    resetLayoutBtn.addEventListener('click', function () {
+      try { window.localStorage.removeItem(CARD_LAYOUT_KEY); } catch (e) {}
+      window.location.reload();
+    });
+  }
+
+  /* 顶层方块标题栏拖动移动，并保存位置。 */
+  document.querySelectorAll('.card').forEach(function (card, cardIndex) {
+    var head = card.querySelector(':scope > header');
+    if (!head) return;
+    var layoutId = card.getAttribute('data-card-layout-id') || String(cardIndex);
+    var dragging = false;
+    var startX = 0;
+    var startY = 0;
+    var startLeft = 0;
+    var startTop = 0;
+
+    head.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== 0) return;
+      if (ev.target.closest('button, input, select, textarea, a, label')) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      dragging = true;
+      startX = ev.clientX;
+      startY = ev.clientY;
+      startLeft = parseFloat(card.style.left) || 0;
+      startTop = parseFloat(card.style.top) || 0;
+      card.classList.add('card-dragging');
+      head.setPointerCapture(ev.pointerId);
+      document.body.style.userSelect = 'none';
+    });
+
+    head.addEventListener('pointermove', function (ev) {
+      if (!dragging) return;
+      var dx = ev.clientX - startX;
+      var dy = ev.clientY - startY;
+      var oldLeft = card.style.left;
+      var oldTop = card.style.top;
+      var nextLeft = Math.round(startLeft + dx);
+      var nextTop = Math.round(startTop + dy);
+      card.style.left = nextLeft + 'px';
+      card.style.top = nextTop + 'px';
+      if (!resolveCardCollisions(card)) {
+        card.style.left = oldLeft;
+        card.style.top = oldTop;
+      }
+      saveAllCardLayouts();
+    });
+
+    function stopDrag() {
+      if (!dragging) return;
+      dragging = false;
+      card.classList.remove('card-dragging');
+      document.body.style.userSelect = '';
+      saveAllCardLayouts();
+    }
+    head.addEventListener('pointerup', stopDrag);
+    head.addEventListener('pointercancel', stopDrag);
+  });
+
+  /* 顶层方块折叠：每个 .card 标题栏右侧自动加入折叠按钮。 */
+  document.querySelectorAll('.card').forEach(function (card) {
+    var head = card.querySelector(':scope > header');
+    var body = card.querySelector(':scope > .body');
+    if (!head || !body) { return; }
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sm card-collapse-btn';
+    btn.textContent = '折叠';
+    btn.title = '折叠为一行';
+    btn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      var collapsed = card.classList.toggle('card-collapsed');
+      btn.textContent = collapsed ? '展开' : '折叠';
+      btn.title = collapsed ? '展开方块' : '折叠为一行';
+      saveAllCardLayouts();
+    });
+    head.appendChild(btn);
+  });
+
+
+  /* 接收区折叠 / 放大：点击标题栏折叠，点击“放大”切换显示高度。 */
+  document.addEventListener('click', function (ev) {
+    var expandBtn = ev.target.closest('[data-expand-panel]');
+    if (expandBtn) {
+      ev.stopPropagation();
+      var expandPanel = document.getElementById(expandBtn.getAttribute('data-expand-panel'));
+      if (!expandPanel) { return; }
+      expandPanel.classList.remove('collapsed');
+      var large = expandPanel.classList.toggle('is-large');
+      expandBtn.textContent = large ? '恢复' : '放大';
+      return;
+    }
+
+    var head = ev.target.closest('[data-collapse-panel]');
+    if (!head) { return; }
+    /* 标题栏中的复选框、按钮仍执行自身功能，不触发折叠。 */
+    if (ev.target.closest('button, input, label, select')) { return; }
+    var panel = document.getElementById(head.getAttribute('data-collapse-panel'));
+    if (panel) { panel.classList.toggle('collapsed'); }
+  });
+
+  /* ================================================================ *
+   * 常量
+   * ================================================================ */
+
+  /** 校验算法模块。 */
+  var CS = window.SerialChecksum;
+  /** 协议解析模块。 */
+  var PR = window.SerialProtocol;
+
+  /** 接收显示分组阈值：连续 50 ms 没有新数据，则结束当前一条接收消息。 */
+  var RX_DISPLAY_GAP_MS = 50;
+  /** 帧分隔阈值：两次接收间隔超过该毫秒数则认为是新的一帧。 */
+  var FRAME_GAP_MS = 30;
+  /** 单帧最大长度（超出后强制开新帧，防止内存无上限增长）。 */
+  var MAX_FRAME_BYTES = 4096;
+  /** 日志 DOM 最大行数。 */
+  var MAX_DOM_LINES = 2000;
+  /** 日志数据最大条数。 */
+  var MAX_ENTRIES = 5000;
+  /** 帧列表最多保留的帧数。 */
+  var MAX_FRAMES = 200;
+  /** 发送历史最多保留条数。 */
+  /** localStorage 键名。 */
+  var LS_HISTORY = 'serialDebugger.history.v1';
+  /** 多指令列表 localStorage 键名。 */
+  var LS_COMMAND_LISTS = 'serialDebugger.commandLists.v1';
+  /** 协议配置 localStorage 键名。 */
+  var LS_PROTO = 'serialDebugger.proto.v1';
+  var LS_SERIAL = 'serialDebugger.serial.v1';
+  /** 按协议切帧时，累积缓冲区的上限（超出后丢弃前半段，防止长期无帧头导致内存增长）。 */
+  var MAX_PROTO_BUFFER = 8192;
+
+  /* ================================================================ *
+   * 运行时状态
+   * ================================================================ */
+
+  var state = {
+    port: null,
+    reader: null,
+    writer: null,
+    reading: false,
+    rxBytes: 0,
+    txBytes: 0,
+    entries: [],           // [{id, ts, dir, bytes}]
+    frames: [],            // [{id, ts, bytes, result}]
+    selectedFrameId: null,
+    entrySeq: 0,
+    frameSeq: 0,
+    lastRxTs: 0,
+    rxDisplayBuffer: null, // 按接收静默间隔聚合的显示缓冲区
+    rxDisplayTs: 0,        // 当前聚合消息首批数据的时间戳
+    rxDisplayTimer: null,  // 接收静默间隔定时器
+    timer: null,
+    presetTimer: null,      // 指令列表定时发送的下一次 setTimeout
+    presetPeriodicRunning: false,
+    commandDataEditIdx: -1,
+    history: [],        // 当前指令列表 [{text, name, mode}]
+    commandLists: [],   // 多个指令列表 [{name, groups:[{name}], items:[{text,name,group}]}]
+    activeList: 0,      // 当前列表下标
+    proto: null,        // 当前协议定义
+    rxBuffer: null,     // 按协议切帧时的累积缓冲区
+    enumAutoTipShown: false, // 枚举自动切换类型的提示只弹一次
+    serialAutoReconnect: false, // 刷新页面后自动恢复串口连接
+    serialPortInfo: null, // 最近一次授权串口的 USB 信息
+    connectedOptions: null, // 当前已经打开的串口参数；未连接时为 null
+  };
+
+  /* ================================================================ *
+   * DOM 快捷访问
+   * ================================================================ */
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  var el = {
+    supportBadge: $('supportBadge'),
+    supportText: $('supportText'),
+    portBadge: $('portBadge'),
+    portText: $('portText'),
+    portInfo: $('portInfo'),
+    unsupportedBanner: $('unsupportedBanner'),
+    portParamsHint: $('portParamsHint'),
+    chkAskSavePath: $('chkAskSavePath'),
+
+    selBaud: $('selBaud'),
+    customBaudField: $('customBaudField'),
+    txtCustomBaud: $('txtCustomBaud'),
+    selDataBits: $('selDataBits'),
+    selStopBits: $('selStopBits'),
+    selParity: $('selParity'),
+    selFlow: $('selFlow'),
+    btnSelectPort: $('btnSelectPort'),
+    btnOpen: $('btnOpen'),
+    btnClose: $('btnClose'),
+
+    txInput: $('txInput'),
+    txInputLabel: $('txInputLabel'),
+    txParseHint: $('txParseHint'),
+    wrapAddCrLf: $('wrapAddCrLf'),
+    chkAddCrLf: $('chkAddCrLf'),
+    selAlgo: $('selAlgo'),
+    selEndian: $('selEndian'),
+    chkAutoAppend: $('chkAutoAppend'),
+    previewFrame: $('previewFrame'),
+    previewMeta: $('previewMeta'),
+    btnSend: $('btnSend'),
+    chkPeriodic: $('chkPeriodic'),
+    txtPeriod: $('txtPeriod'),
+    presetBody: $('presetBody'),
+    presetHint: $('presetHint'),
+    selCommandList: $('selCommandList'),
+    selCommandGroup: $('selCommandGroup'),
+    btnAddCommandGroup: $('btnAddCommandGroup'),
+    btnRenameCommandGroup: $('btnRenameCommandGroup'),
+    btnDeleteCommandGroup: $('btnDeleteCommandGroup'),
+    btnAddCommandList: $('btnAddCommandList'),
+    btnRenameCommandList: $('btnRenameCommandList'),
+    btnDeleteCommandList: $('btnDeleteCommandList'),
+    btnAddPreset: $('btnAddPreset'),
+    btnClearHistory: $('btnClearHistory'),
+    chkPresetPeriodic: $('chkPresetPeriodic'),
+    btnPresetPeriodic: $('btnPresetPeriodic'),
+    btnImportCommands: $('btnImportCommands'),
+    btnExportCommands: $('btnExportCommands'),
+    btnImportAllCommands: $('btnImportAllCommands'),
+    btnExportAllCommands: $('btnExportAllCommands'),
+    fileCommands: $('fileCommands'),
+    fileAllCommands: $('fileAllCommands'),
+    commandDataDialog: $('commandDataDialog'),
+    commandDataDialogName: $('commandDataDialogName'),
+    commandDataDialogText: $('commandDataDialogText'),
+    btnCommandDataCancel: $('btnCommandDataCancel'),
+    btnCommandDataOk: $('btnCommandDataOk'),
+    txCountHint: $('txCountHint'),
+
+    rxView: $('rxView'),
+    chkTimestamp: $('chkTimestamp'),
+    chkAutoScroll: $('chkAutoScroll'),
+    chkPause: $('chkPause'),
+    btnClearRx: $('btnClearRx'),
+    btnExportTxt: $('btnExportTxt'),
+    btnExportLog: $('btnExportLog'),
+    rxCount: $('rxCount'),
+    txCount: $('txCount'),
+    frameCount: $('frameCount'),
+    rxHint: $('rxHint'),
+
+    frameList: $('frameList'),
+    chkAutoVerify: $('chkAutoVerify'),
+    btnVerify: $('btnVerify'),
+    verifyResult: $('verifyResult'),
+
+    // 协议解析区
+    chkAutoParse: $('chkAutoParse'),
+    txtProtoName: $('txtProtoName'),
+    selProtoBase: $('selProtoBase'),
+    txtProtoHeader: $('txtProtoHeader'),
+    txtProtoLen: $('txtProtoLen'),
+    chkProtoChunk: $('chkProtoChunk'),
+    chkHeaderFilter: $('chkHeaderFilter'),
+    btnAddField: $('btnAddField'),
+    btnLoadSample: $('btnLoadSample'),
+    btnClearFields: $('btnClearFields'),
+    btnImportProto: $('btnImportProto'),
+    btnExportProto: $('btnExportProto'),
+    btnSaveProto: $('btnSaveProto'),
+    btnResetProto: $('btnResetProto'),
+    fileProto: $('fileProto'),
+    protoBody: $('protoBody'),
+    protoFieldHint: $('protoFieldHint'),
+    parseResult: $('parseResult'),
+    parseTargetHint: $('parseTargetHint'),
+    btnParseNow: $('btnParseNow'),
+
+    toastHost: $('toastHost')
+  };
+
+  /* ================================================================ *
+   * 工具函数
+   * ================================================================ */
+
+  /**
+   * 显示一条吐司提示。
+   * @param {string} message 提示文本。
+   * @param {string} [kind='info'] 'info' | 'ok' | 'err' | 'warn'。
+   * @param {number} [duration=2600] 停留毫秒数。
+   * @return {void}
+   */
+  function toast(message, kind, duration) {
+    var node = document.createElement('div');
+    node.className = 'toast' + (kind && kind !== 'info' ? ' ' + kind : '');
+    node.textContent = message;
+    el.toastHost.appendChild(node);
+    window.setTimeout(function () {
+      if (node.parentNode) {
+        node.parentNode.removeChild(node);
+      }
+    }, duration || 2600);
+  }
+
+  /**
+   * 把整数格式化为定宽大写十六进制，位数不足时前补零。
+   * @param {number} b 待格式化的无符号整数（字节值或校验值）。
+   * @param {number} [digits=2] 目标十六进制位数；默认 2 位（单字节）。
+   * @return {string} 形如 "0A"（2 位）或 "0A84"（4 位）。
+   */
+  function hex2(b, digits) {
+    var width = (typeof digits === 'number' && digits > 0) ? digits : 2;
+    // 宽位（>2 位，如 16 位校验值）不能做 0xFF 截断；窄位按单字节取值
+    var value = width <= 2 ? (b & 0xFF) : (b >>> 0);
+    var s = value.toString(16).toUpperCase();
+    while (s.length < width) { s = '0' + s; }
+    return s;
+  }
+
+  /**
+   * 格式化时间戳为 HH:MM:SS.mmm。
+   * @param {number} ts 毫秒时间戳。
+   * @return {string} 格式化字符串。
+   */
+  function fmtTime(ts) {
+    var d = new Date(ts);
+    function p(n, w) {
+      var s = String(n);
+      while (s.length < w) { s = '0' + s; }
+      return s;
+    }
+    return p(d.getHours(), 2) + ':' + p(d.getMinutes(), 2) + ':' + p(d.getSeconds(), 2) +
+           '.' + p(d.getMilliseconds(), 3);
+  }
+
+  /**
+   * 生成文件名时间后缀，如 20261026-091032。
+   * @param {number} ts 毫秒时间戳。
+   * @return {string} 文件名安全的时间串。
+   */
+  function fmtFileStamp(ts) {
+    var d = new Date(ts);
+    function p(n) {
+      var s = String(n);
+      return s.length < 2 ? '0' + s : s;
+    }
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' +
+           p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+  }
+
+  /**
+   * HTML 转义，防止把数据当标签解析。
+   * @param {string} s 原始字符串。
+   * @return {string} 转义后的字符串。
+   */
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /**
+   * ASCII 模式下处理转义序列：\r \n \t \\ \0 \xHH。
+   * @param {string} text 原始文本。
+   * @return {string} 处理后的文本。
+   */
+  function processEscapes(text) {
+    var out = '';
+    var i = 0;
+    while (i < text.length) {
+      var ch = text.charAt(i);
+      if (ch !== '\\' || i + 1 >= text.length) {
+        out += ch;
+        i += 1;
+        continue;
+      }
+      var nxt = text.charAt(i + 1);
+      switch (nxt) {
+        case 'r': out += '\r'; i += 2; break;
+        case 'n': out += '\n'; i += 2; break;
+        case 't': out += '\t'; i += 2; break;
+        case '0': out += '\0'; i += 2; break;
+        case '\\': out += '\\'; i += 2; break;
+        case 'x':
+          var hex = text.substr(i + 2, 2);
+          if (/^[0-9a-fA-F]{2}$/.test(hex)) {
+            out += String.fromCharCode(parseInt(hex, 16));
+            i += 4;
+          } else {
+            out += '\\x';
+            i += 2;
+          }
+          break;
+        default:
+          out += nxt;
+          i += 2;
+      }
+    }
+    return out;
+  }
+
+  /* ================================================================ *
+   * 参数读取
+   * ================================================================ */
+
+  /**
+   * 读取当前选择的串口参数。
+   * @param {boolean} [silent=false] 为 true 时波特率非法不弹提示（用于实时刷新提示文本）。
+   * @return {{baudRate: number, dataBits: number, stopBits: number, parity: string, flowControl: string}|null}
+   *         参数对象；波特率非法时返回 null。
+   */
+  function readPortOptions(silent) {
+    var baudRate = 0;
+    if (el.selBaud.value === 'custom') {
+      baudRate = parseInt(el.txtCustomBaud.value, 10);
+    } else {
+      baudRate = parseInt(el.selBaud.value, 10);
+    }
+    if (!isFinite(baudRate) || baudRate <= 0) {
+      if (!silent) {
+        toast('波特率无效，请输入正整数', 'err');
+      }
+      return null;
+    }
+    return {
+      baudRate: baudRate,
+      dataBits: parseInt(el.selDataBits.value, 10),
+      stopBits: parseInt(el.selStopBits.value, 10),
+      parity: el.selParity.value,
+      flowControl: el.selFlow.value
+    };
+  }
+
+  /**
+   * 把串口参数渲染成人类可读字符串，如 "115200 8N1 · none"。
+   * @param {Object} opt readPortOptions() 的返回值。
+   * @return {string} 描述文本。
+   */
+  function describeOptions(opt) {
+    if (!opt) { return '—'; }
+    var parityMap = { none: 'N', even: 'E', odd: 'O' };
+    return opt.baudRate + ' ' + opt.dataBits + (parityMap[opt.parity] || 'N') + opt.stopBits +
+           ' · ' + opt.flowControl;
+  }
+
+  /**
+   * 读取当前选择的校验算法 id。
+   * @return {string} 算法 id。
+   */
+  function currentAlgo() {
+    return el.selAlgo.value || 'none';
+  }
+
+  /**
+   * 读取当前字节序设置；'auto' 时返回 undefined 交由算法默认。
+   * @return {string|undefined} 'little' | 'big' | undefined。
+   */
+  function currentEndian() {
+    var v = el.selEndian.value;
+    if (v === 'auto') { return undefined; }
+    return v;
+  }
+
+  /**
+   * 解析当前字节序（含 auto 回落）。
+   * @return {string} 'little' 或 'big'。
+   */
+  function resolvedEndian() {
+    var e = currentEndian();
+    if (e === 'little' || e === 'big') { return e; }
+    return CS.getSpec(currentAlgo()).defaultEndian || 'big';
+  }
+
+  /* ================================================================ *
+   * 发送区：解析与预览
+   * ================================================================ */
+
+  /**
+   * 读取发送输入模式。
+   * @return {string} 'hex' 或 'ascii'。
+   */
+  function txMode() {
+    var nodes = document.getElementsByName('txMode');
+    var i = 0;
+    for (i = 0; i < nodes.length; i++) {
+      if (nodes[i].checked) { return nodes[i].value; }
+    }
+    return 'hex';
+  }
+
+  /**
+   * 读取接收显示模式。
+   * @return {string} 'hex' 或 'ascii'。
+   */
+  function rxMode() {
+    var nodes = document.getElementsByName('rxMode');
+    var i = 0;
+    for (i = 0; i < nodes.length; i++) {
+      if (nodes[i].checked) { return nodes[i].value; }
+    }
+    return 'hex';
+  }
+
+  /**
+   * 解析发送输入框内容，得到原始负载字节。
+   * @return {{bytes: Uint8Array, error: string|null, note: string|null}}
+   */
+  function parseTxInput(appendCommandEnding) {
+    var raw = el.txInput.value;
+    var parsed;
+    if (txMode() === 'hex') {
+      var r = CS.parseHex(raw);
+      // 非法字符与奇数半字节是两类独立问题，可能同时出现，需并列提示
+      var notes = [];
+      if (r.error) {
+        notes.push('⚠ ' + r.error + '（已忽略非法字符）');
+      }
+      if (r.oddLength) {
+        notes.push('⚠ 十六进制长度为奇数，已丢弃末尾孤立半字节');
+      }
+      parsed = { bytes: r.bytes, error: null, note: notes.length > 0 ? notes.join('　') : null };
+    } else {
+      var text = processEscapes(raw);
+      if (el.chkAddCrLf.checked) {
+        text += '\r\n';
+      }
+      parsed = { bytes: CS.asciiToBytes(text), error: null, note: null };
+    }
+
+    // 指令列表的行结束符以原始字节追加，HEX / ASCII 两种格式均适用。
+    // 追加发生在校验计算之前，因此自动校验会覆盖行结束符。
+    if (appendCommandEnding) {
+      var ending = [];
+      var cr = document.getElementById('chkCommandAppendCr');
+      var lf = document.getElementById('chkCommandAppendLf');
+      var crlf = document.getElementById('chkCommandAppendCrLf');
+      if (cr && cr.checked) ending.push(0x0D);
+      if (lf && lf.checked) ending.push(0x0A);
+      if (crlf && crlf.checked) ending.push(0x0D, 0x0A);
+      if (ending.length) {
+        var combined = new Uint8Array(parsed.bytes.length + ending.length);
+        combined.set(parsed.bytes, 0);
+        combined.set(ending, parsed.bytes.length);
+        parsed.bytes = combined;
+      }
+    }
+    return parsed;
+  }
+  /**
+   * 刷新发送区解析提示。
+   * @param {Object} parsed parseTxInput() 的返回值。
+   * @return {void}
+   */
+  function updateParseHint(parsed) {
+    if (parsed.note) {
+      el.txParseHint.textContent = parsed.note;
+      el.txParseHint.style.color = '#d79921';
+      return;
+    }
+    if (txMode() === 'hex') {
+      el.txParseHint.textContent = '已解析 ' + parsed.bytes.length + ' 字节';
+    } else {
+      el.txParseHint.textContent = '将发送 ' + parsed.bytes.length + ' 字节（UTF-8 编码）';
+    }
+    el.txParseHint.style.color = '';
+  }
+
+  /**
+   * 刷新「最终发送帧预览」，并高亮自动追加的校验字节。
+   * @return {void}
+   */
+  function updatePreview() {
+    var parsed = parseTxInput();
+    updateParseHint(parsed);
+
+    var algo = currentAlgo();
+    var spec = CS.getSpec(algo);
+    var autoAppend = el.chkAutoAppend.checked;
+    var endian = resolvedEndian();
+
+    var payload = parsed.bytes;
+    var checksumBytes = new Uint8Array(0);
+
+    if (autoAppend && spec.size > 0) {
+      checksumBytes = CS.orderBytes(CS.compute(payload, algo), endian);
+    }
+
+    if (payload.length === 0 && checksumBytes.length === 0) {
+      el.previewFrame.innerHTML = '<span class="empty">—（输入为空）</span>';
+      el.previewMeta.textContent = '共 0 字节';
+      return;
+    }
+
+    var payloadHex = CS.bytesToHex(payload);
+    var csHex = CS.bytesToHex(checksumBytes);
+    var html = esc(payloadHex);
+    if (csHex.length > 0) {
+      html += ' <span class="cs" title="自动追加的校验字节">' + esc(csHex) + '</span>';
+    }
+    el.previewFrame.innerHTML = html;
+
+    var meta = '共 ' + (payload.length + checksumBytes.length) + ' 字节';
+    if (autoAppend && spec.size > 0) {
+      var value = CS.computeValue(payload, algo);
+      // 按算法位宽补前导零：16 位 → 4 位（0x0A84 而非 0xA84），8 位 → 2 位（0x05 而非 0x5）
+      var valueHex = hex2(value, spec.size * 2);
+      meta = '<span class="tag">' + esc(spec.label) + '</span>' + meta +
+             ' · 校验值 0x' + valueHex +
+             ' → ' + esc(csHex) +
+             '（' + (endian === 'little' ? '低字节在前' : '高字节在前') + '）';
+    } else if (spec.size === 0) {
+      meta += ' · 未选择校验算法';
+    } else {
+      meta += ' · 未开启自动追加';
+    }
+    el.previewMeta.innerHTML = meta;
+  }
+
+  /* ================================================================ *
+   * 日志渲染
+   * ================================================================ */
+
+  /**
+   * 把一条日志渲染成 HTML 行。
+   * @param {Object} entry 日志条目 {ts, dir, bytes}。
+   * @return {string} HTML 字符串。
+   */
+  function renderEntryHtml(entry) {
+    var parts = [];
+    // 时间戳是日志行的通用前缀：RX（主动上报/无发送触发）、TX 和 SYS 均使用同一规则。
+    // RX 显示组在合并底层 read() 分片后会整体重绘，因此这里必须按当前勾选状态渲染，
+    // 不能依赖发送动作或某个接收分支单独添加时间戳。
+    var showTimestamp = !!(el.chkTimestamp && el.chkTimestamp.checked);
+    var entryTime = Number(entry.ts);
+    if (showTimestamp) {
+      parts.push('<span class="ts">[' + fmtTime(Number.isFinite(entryTime) && entryTime > 0 ? entryTime : Date.now()) + ']</span>');
+    }
+    var dirClass = entry.dir === 'TX' ? 'dir-tx' : 'dir-rx';
+    var lineClass = entry.dir === 'TX' ? 'line-tx' : (entry.dir === 'RX' ? 'line-rx' : 'line-sys');
+    parts.push('<span class="dir ' + dirClass + '">' + entry.dir + '</span>');
+
+    if (entry.dir === 'SYS') {
+      // 系统消息保存原始字符串，避免 UTF-8 → Latin-1 往返造成的中文乱码
+      parts.push('<span class="sys">' + esc(entry.text || CS.bytesToAscii(entry.bytes)) + '</span>');
+      return '<div class="line ' + lineClass + '">' + parts.join(' ') + '</div>';
+    }
+
+    if (rxMode() === 'hex') {
+      parts.push('<span class="payload">' + esc(CS.bytesToHex(entry.bytes)) + '</span>');
+    } else {
+      parts.push('<span class="payload">' + esc(CS.bytesToAscii(entry.bytes)) + '</span>');
+    }
+    return '<div class="line ' + lineClass + '">' + parts.join(' ') + '</div>';
+  }
+
+  /**
+   * 在接收区追加一条日志（受暂停开关控制）。
+   * @param {Object} entry 日志条目。
+   * @return {void}
+   */
+  function appendEntryDom(entry) {
+    if (el.chkPause.checked && entry.dir !== 'SYS') {
+      return;
+    }
+    var placeholder = el.rxView.querySelector('.placeholder');
+    if (placeholder) {
+      el.rxView.removeChild(placeholder);
+    }
+    var wrap = document.createElement('div');
+    wrap.innerHTML = renderEntryHtml(entry);
+    var line = wrap.firstChild;
+    el.rxView.appendChild(line);
+
+    while (el.rxView.childNodes.length > MAX_DOM_LINES) {
+      el.rxView.removeChild(el.rxView.firstChild);
+    }
+    if (el.chkAutoScroll.checked) {
+      el.rxView.scrollTop = el.rxView.scrollHeight;
+    }
+  }
+
+  /**
+   * 根据当前显示选项整体重绘接收区。
+   * @return {void}
+   */
+  function rebuildRxDom() {
+    var html = '';
+    var start = Math.max(0, state.entries.length - MAX_DOM_LINES);
+    var i = 0;
+    for (i = start; i < state.entries.length; i++) {
+      html += renderEntryHtml(state.entries[i]);
+    }
+    if (html === '') {
+      el.rxView.innerHTML = '<div class="placeholder">等待数据…（连接 RTT 后，接收到的数据会显示在这里）</div>';
+    } else {
+      el.rxView.innerHTML = html;
+      if (el.chkAutoScroll.checked) {
+        el.rxView.scrollTop = el.rxView.scrollHeight;
+      }
+    }
+  }
+
+  /**
+   * 写入一条日志（数据 + DOM）。
+   * @param {string} dir 'RX' | 'TX' | 'SYS'。
+   * @param {Uint8Array|string} data 字节数组或系统消息文本。
+   * @return {Object} 写入的日志条目。
+   */
+  /**
+   * 按接收静默间隔聚合显示数据。
+   * read() 分片会追加到同一缓冲区；连续 RX_DISPLAY_GAP_MS 没有新数据后，
+   * 才生成一条 RX 日志。时间戳取该条消息首批数据到达的时间。
+   * @param {Uint8Array} data 本次收到的字节。
+   * @return {void}
+   */
+  function pushRxDisplay(data) {
+    var now = Date.now();
+    if (!state.rxDisplayBuffer || state.rxDisplayBuffer.length === 0) {
+      state.rxDisplayBuffer = new Uint8Array(data);
+      state.rxDisplayTs = now;
+    } else {
+      state.rxDisplayBuffer = concatBytes(state.rxDisplayBuffer, data);
+    }
+
+    if (state.rxDisplayTimer !== null) {
+      window.clearTimeout(state.rxDisplayTimer);
+    }
+    state.rxDisplayTimer = window.setTimeout(function () {
+      flushRxDisplay();
+    }, RX_DISPLAY_GAP_MS);
+  }
+
+  /**
+   * 将当前聚合缓冲区提交为一条 RX 日志。
+   * @return {Object|null} RX 日志条目。
+   */
+  function flushRxDisplay() {
+    if (state.rxDisplayTimer !== null) {
+      window.clearTimeout(state.rxDisplayTimer);
+      state.rxDisplayTimer = null;
+    }
+    if (!state.rxDisplayBuffer || state.rxDisplayBuffer.length === 0) {
+      state.rxDisplayBuffer = null;
+      state.rxDisplayTs = 0;
+      return null;
+    }
+
+    var data = state.rxDisplayBuffer;
+    var ts = state.rxDisplayTs || Date.now();
+    state.rxDisplayBuffer = null;
+    state.rxDisplayTs = 0;
+    return pushEntry('RX', data, ts);
+  }
+
+  function discardPendingRxDisplay() {
+    if (state.rxDisplayTimer !== null) {
+      window.clearTimeout(state.rxDisplayTimer);
+      state.rxDisplayTimer = null;
+    }
+    state.rxDisplayBuffer = null;
+    state.rxDisplayTs = 0;
+  }
+
+  function pushEntry(dir, data, timestamp) {
+    var isText = (typeof data === 'string');
+    var bytes = isText ? CS.asciiToBytes(data) : data;
+    var entry = {
+      id: ++state.entrySeq,
+      ts: timestamp || Date.now(),
+      dir: dir,
+      bytes: bytes,
+      text: isText ? data : null
+    };
+    state.entries.push(entry);
+    if (state.entries.length > MAX_ENTRIES) {
+      state.entries.splice(0, state.entries.length - MAX_ENTRIES);
+    }
+    appendEntryDom(entry);
+    return entry;
+  }
+
+  /**
+   * 刷新 RX / TX 计数显示。
+   * @return {void}
+   */
+  function updateCounters() {
+    el.rxCount.textContent = String(state.rxBytes);
+    el.txCount.textContent = String(state.txBytes);
+    el.frameCount.textContent = String(state.frames.length);
+    el.txCountHint.textContent = 'TX ' + state.txBytes + ' B';
+  }
+
+  /* ================================================================ *
+   * 接收帧管理
+   * ================================================================ */
+
+  /**
+   * 把接收到的字节归入帧（按时间间隔分帧）。
+   * @param {Uint8Array} bytes 本次读取到的字节。
+   * @return {Object} 归属的帧对象。
+   */
+  function pushRxFrame(bytes, force) {
+    var now = Date.now();
+    var last = state.frames.length > 0 ? state.frames[state.frames.length - 1] : null;
+    // force=true 表示由「按协议切帧」产出的完整帧，必须独立成帧，不能按时间合并
+    var useLast = !force && last !== null &&
+                  (now - state.lastRxTs) <= FRAME_GAP_MS &&
+                  last.bytes.length + bytes.length <= MAX_FRAME_BYTES;
+
+    var frame = null;
+    if (useLast) {
+      var merged = new Uint8Array(last.bytes.length + bytes.length);
+      merged.set(last.bytes, 0);
+      merged.set(bytes, last.bytes.length);
+      last.bytes = merged;
+      last.ts = now;
+      last.result = null;
+      frame = last;
+    } else {
+      frame = {
+        id: ++state.frameSeq,
+        ts: now,
+        bytes: new Uint8Array(bytes),
+        result: null
+      };
+      state.frames.push(frame);
+      if (state.frames.length > MAX_FRAMES) {
+        state.frames.splice(0, state.frames.length - MAX_FRAMES);
+      }
+    }
+
+    state.lastRxTs = now;
+    renderFrameList();
+    if (el.chkAutoVerify.checked) {
+      verifyFrame(frame, false);
+    }
+    if (el.chkAutoParse && el.chkAutoParse.checked) {
+      renderParseResult();
+    }
+    return frame;
+  }
+
+  /**
+   * 渲染接收帧列表（最新的在上）。
+   * @return {void}
+   */
+  function renderFrameList() {
+    if (state.frames.length === 0) {
+      el.frameList.innerHTML = '<div class="placeholder">暂无接收帧</div>';
+      return;
+    }
+    // 帧头过滤开启时，帧列表里把不匹配的帧标灰，便于一眼看出哪些没被解析
+    var headerHex = (state.proto && state.proto.header) || '';
+    var headerBytes = PR ? PR.parseHex(headerHex) : null;
+    var needHeader = !!(PR && el.chkHeaderFilter.checked && headerBytes && headerBytes.length > 0);
+
+    var html = '';
+    var i = 0;
+    for (i = state.frames.length - 1; i >= 0; i--) {
+      var f = state.frames[i];
+      var preview = CS.bytesToHex(f.bytes.length > 24 ? f.bytes.subarray(0, 24) : f.bytes);
+      if (f.bytes.length > 24) { preview += '…'; }
+      var matched = !needHeader || PR.matchesHeader(f.bytes, headerHex);
+      var flag = '';
+      if (f.result && f.result.ok) {
+        flag = '<span class="flag ' + (f.result.valid ? 'ok' : 'bad') + '">' +
+               (f.result.valid ? '✓' : '✗') + '</span>';
+      } else {
+        flag = '<span class="flag"></span>';
+      }
+      html += '<div class="frame-row' + (f.id === state.selectedFrameId ? ' selected' : '') +
+              '" data-frame-id="' + f.id + '" title="' + esc(CS.bytesToHex(f.bytes)) +
+              (matched ? '' : '（帧头不匹配，未解析）') + '">' +
+              '<span class="idx">#' + f.id + '</span>' +
+              '<span class="hex' + (matched ? '' : ' unparsed') + '">' + esc(preview) + '</span>' +
+              '<span class="len">' + f.bytes.length + 'B</span>' +
+              flag +
+              '</div>';
+    }
+    el.frameList.innerHTML = html;
+  }
+
+  /**
+   * 获取当前应校验的帧（优先选中帧，其次最近一帧）。
+   * @return {Object|null} 帧对象或 null。
+   */
+  function targetFrame() {
+    if (state.selectedFrameId !== null) {
+      var i = 0;
+      for (i = 0; i < state.frames.length; i++) {
+        if (state.frames[i].id === state.selectedFrameId) {
+          return state.frames[i];
+        }
+      }
+    }
+    if (state.frames.length > 0) {
+      return state.frames[state.frames.length - 1];
+    }
+    return null;
+  }
+
+  /**
+   * 对指定帧执行校验并把结果显示出来。
+   * @param {Object} frame 帧对象。
+   * @param {boolean} [showToast=true] 是否在吐司中提示结论。
+   * @return {Object|null} 校验结果对象或 null。
+   */
+  function verifyFrame(frame, showToast) {
+    if (!frame) {
+      el.verifyResult.className = 'verify-result';
+      el.verifyResult.innerHTML = '<span class="k">没有可校验的接收帧。</span>';
+      return null;
+    }
+    var algo = currentAlgo();
+    var spec = CS.getSpec(algo);
+
+    if (spec.size === 0) {
+      el.verifyResult.className = 'verify-result';
+      el.verifyResult.innerHTML = '<span class="k">当前算法为 none，未执行校验。</span>';
+      frame.result = null;
+      renderFrameList();
+      return null;
+    }
+
+    var result = CS.verify(frame.bytes, algo, currentEndian());
+    frame.result = result;
+
+    if (!result.ok) {
+      el.verifyResult.className = 'verify-result bad';
+      el.verifyResult.innerHTML = '✗ 无法校验：' + esc(result.reason);
+      renderFrameList();
+      return result;
+    }
+
+    var endianText = result.endian === 'little' ? '低字节在前' : '高字节在前';
+    var html = (result.valid ? '✓ 校验通过' : '✗ 校验失败') +
+               '　<span class="k">算法</span> ' + esc(spec.label) +
+               '　<span class="k">字节序</span> ' + endianText + '\n' +
+               '<span class="k">数据　</span> ' + esc(CS.bytesToHex(result.payload)) + '\n' +
+               '<span class="k">期望　</span> ' + esc(result.expectedHex) +
+               '　<span class="k">实际</span> ' + esc(result.actualHex);
+    el.verifyResult.className = 'verify-result ' + (result.valid ? 'ok' : 'bad');
+    el.verifyResult.innerHTML = html;
+
+    renderFrameList();
+    if (showToast !== false) {
+      toast('#' + frame.id + ' ' + (result.valid ? '校验通过 ✓' : '校验失败 ✗') +
+            '（期望 ' + result.expectedHex + '，实际 ' + result.actualHex + '）',
+            result.valid ? 'ok' : 'err');
+    }
+    return result;
+  }
+
+  /* ================================================================ *
+   * 串口连接
+   * ================================================================ */
+
+  /**
+   * 判断浏览器是否支持 Web Serial API。
+   * @return {boolean} 支持返回 true。
+   */
+  function isSerialSupported() {
+    return typeof navigator !== 'undefined' &&
+           navigator.serial &&
+           typeof navigator.serial.requestPort === 'function';
+  }
+
+  /**
+   * 刷新顶部「端口状态」徽标。
+   * @param {boolean} connected 是否已连接。
+   * @param {string} text 状态文本。
+   * @return {void}
+   */
+  function setPortStatus(connected, text) {
+    el.portText.textContent = text;
+    el.portBadge.className = 'badge ' + (connected ? 'is-ok' : '');
+  }
+
+  /**
+   * 选择串口（弹出浏览器端口选择框）。
+   * @return {Promise<void>}
+   */
+  function saveSerialState(autoReconnect) {
+    var info = null;
+    if (state.port) {
+      try { info = state.port.getInfo(); } catch (e) { info = null; }
+    }
+    state.serialAutoReconnect = !!autoReconnect;
+    if (info && (info.usbVendorId || info.usbProductId)) {
+      state.serialPortInfo = {
+        usbVendorId: info.usbVendorId || 0,
+        usbProductId: info.usbProductId || 0
+      };
+    }
+    var opt = readPortOptions(true);
+    try {
+      window.localStorage.setItem(LS_SERIAL, JSON.stringify({
+        autoReconnect: state.serialAutoReconnect,
+        port: state.serialPortInfo,
+        options: opt
+      }));
+    } catch (e2) {
+      // localStorage 不可用时不影响串口功能
+    }
+  }
+
+  function loadSerialState() {
+    var saved = null;
+    try { saved = JSON.parse(window.localStorage.getItem(LS_SERIAL) || 'null'); } catch (e) { saved = null; }
+    if (!saved) { return; }
+    state.serialAutoReconnect = !!saved.autoReconnect;
+    state.serialPortInfo = saved.port || null;
+    var o = saved.options;
+    if (!o) { return; }
+    if (el.selBaud.querySelector('option[value=\"' + String(o.baudRate) + '\"]')) {
+      el.selBaud.value = String(o.baudRate);
+    } else {
+      el.selBaud.value = 'custom';
+      el.txtCustomBaud.value = String(o.baudRate || 115200);
+      el.txtCustomBaud.dispatchEvent(new Event('input'));
+    }
+    if (o.dataBits) { el.selDataBits.value = String(o.dataBits); }
+    if (o.stopBits) { el.selStopBits.value = String(o.stopBits); }
+    if (o.parity) { el.selParity.value = o.parity; }
+    if (o.flowControl) { el.selFlow.value = o.flowControl; }
+    el.selBaud.dispatchEvent(new Event('change'));
+  }
+
+  async function restoreSerialConnection() {
+    if (!isSerialSupported() || !state.serialAutoReconnect) { return; }
+
+    // 页面刷新/导航后，浏览器可能需要一点时间释放上一页面的串口句柄。
+    // 因此不能只尝试一次；在短时间内重试，确保刷新后也能自动重新打开。
+    var delays = [0, 150, 400, 800, 1500];
+    var lastError = null;
+
+    for (var attempt = 0; attempt < delays.length; attempt++) {
+      if (delays[attempt] > 0) {
+        await new Promise(function (resolve) {
+          window.setTimeout(resolve, delays[attempt]);
+        });
+      }
+
+      try {
+        var ports = await navigator.serial.getPorts();
+        if (!ports || ports.length === 0) {
+          lastError = new Error('没有找到已授权的串口');
+          continue;
+        }
+
+        var port = null;
+        if (state.serialPortInfo) {
+          for (var i = 0; i < ports.length; i++) {
+            var info = ports[i].getInfo();
+            if ((info.usbVendorId || 0) === (state.serialPortInfo.usbVendorId || 0) &&
+                (info.usbProductId || 0) === (state.serialPortInfo.usbProductId || 0)) {
+              port = ports[i];
+              break;
+            }
+          }
+        }
+        if (!port && ports.length === 1) { port = ports[0]; }
+        if (!port) {
+          lastError = new Error('未找到上次使用的串口');
+          continue;
+        }
+
+        state.port = port;
+        var info2 = port.getInfo();
+        if (info2 && (info2.usbVendorId || info2.usbProductId)) {
+          var vid = ('0000' + (info2.usbVendorId || 0).toString(16)).slice(-4).toUpperCase();
+          var pid = ('0000' + (info2.usbProductId || 0).toString(16)).slice(-4).toUpperCase();
+          el.portInfo.textContent = 'USB VID:' + vid + ' PID:' + pid;
+        } else {
+          el.portInfo.textContent = '已恢复端口（无 USB 信息）';
+        }
+
+        el.btnOpen.disabled = false;
+        await openPort();
+
+        if (state.reading) {
+          toast('已自动恢复串口连接', 'ok');
+          return;
+        }
+
+        lastError = new Error('串口未能打开');
+      } catch (err) {
+        lastError = err;
+        state.port = null;
+      }
+    }
+
+    setPortStatus(false, '未连接');
+    if (lastError) {
+      pushEntry('SYS', '刷新后自动恢复串口失败：' +
+        (lastError && lastError.message ? lastError.message : String(lastError)));
+    }
+  }
+
+  async function selectPort() {
+    if (!isSerialSupported()) {
+      toast('当前浏览器不支持 Web Serial API', 'err');
+      return;
+    }
+    try {
+      var port = await navigator.serial.requestPort();
+      state.port = port;
+      state.serialAutoReconnect = false;
+      var info = null;
+      try {
+        info = port.getInfo();
+      } catch (e) {
+        info = null;
+      }
+      if (info && (info.usbVendorId || info.usbProductId)) {
+        var vid = ('0000' + (info.usbVendorId || 0).toString(16)).slice(-4).toUpperCase();
+        var pid = ('0000' + (info.usbProductId || 0).toString(16)).slice(-4).toUpperCase();
+        el.portInfo.textContent = 'USB VID:' + vid + ' PID:' + pid;
+      } else {
+        el.portInfo.textContent = '已选择端口（无 USB 信息）';
+      }
+      el.btnOpen.disabled = false;
+      saveSerialState(false);
+      setPortStatus(false, '端口已选择，未打开');
+      toast('已选择串口，点击「打开」建立连接', 'ok');
+    } catch (err) {
+      if (err && err.name === 'NotFoundError') {
+        toast('未选择任何端口', 'warn');
+      } else {
+        toast('选择串口失败：' + (err && err.message ? err.message : String(err)), 'err');
+      }
+    }
+  }
+
+  /**
+   * 打开串口并启动读循环。
+   * @return {Promise<void>}
+   */
+  async function openPort() {
+    if (!isSerialSupported()) {
+      toast('当前浏览器不支持 Web Serial API', 'err');
+      return;
+    }
+    if (!state.port) {
+      toast('请先点击「选择串口」', 'warn');
+      return;
+    }
+    var opt = readPortOptions();
+    if (!opt) { return; }
+
+    try {
+      await state.port.open({
+        baudRate: opt.baudRate,
+        dataBits: opt.dataBits,
+        stopBits: opt.stopBits,
+        parity: opt.parity,
+        flowControl: opt.flowControl,
+        bufferSize: 4096
+      });
+    } catch (err) {
+      toast('打开串口失败：' + (err && err.message ? err.message : String(err)), 'err');
+      return;
+    }
+
+    state.reading = true;
+    state.connectedOptions = {
+      baudRate: opt.baudRate,
+      dataBits: opt.dataBits,
+      stopBits: opt.stopBits,
+      parity: opt.parity,
+      flowControl: opt.flowControl
+    };
+    saveSerialState(true);
+    el.btnOpen.disabled = true;
+    el.btnClose.disabled = false;
+    el.btnSelectPort.disabled = true;
+    setPortStatus(true, '已连接 · ' + describeOptions(opt));
+    updateParamsHint();
+    pushEntry('SYS', '串口已打开：' + describeOptions(opt));
+    toast('串口已打开：' + describeOptions(opt), 'ok');
+
+    // 监听 USB 设备拔插（部分浏览器支持）
+    try {
+      if (typeof state.port.addEventListener === 'function') {
+        state.port.addEventListener('disconnect', function () {
+          pushEntry('SYS', '检测到串口设备断开连接');
+          toast('串口设备已断开', 'warn');
+          cleanupPort();
+        });
+      }
+    } catch (e) {
+      // 不支持该事件时忽略
+    }
+
+    startReadLoop();
+  }
+
+  /**
+   * 启动接收循环，处理 readable 流的 cancel / 错误。
+   * @return {Promise<void>}
+   */
+  async function startReadLoop() {
+    if (!state.port || !state.port.readable) { return; }
+
+    while (state.reading && state.port && state.port.readable) {
+      var reader = null;
+      try {
+        reader = state.port.readable.getReader();
+        state.reader = reader;
+        // eslint-disable-next-line no-constant-condition
+        while (true) {
+          var res = await reader.read();
+          if (res.done) {
+            flushRxDisplay();
+            pushEntry('SYS', '串口读取流已关闭（done）');
+            break;
+          }
+          if (res.value && res.value.byteLength > 0) {
+            handleRxData(res.value);
+          }
+        }
+      } catch (err) {
+        flushRxDisplay();
+        if (state.reading) {
+          var msg = err && err.message ? err.message : String(err);
+          pushEntry('SYS', '串口读取异常：' + msg);
+          toast('串口读取异常：' + msg, 'err');
+        }
+      } finally {
+        if (reader) {
+          try {
+            reader.releaseLock();
+          } catch (e) {
+            // 忽略
+          }
+        }
+        state.reader = null;
+      }
+      if (state.reading) {
+        // 异常后短暂等待再重试，避免忙循环
+        await new Promise(function (resolve) { window.setTimeout(resolve, 200); });
+      }
+    }
+  }
+
+  /**
+   * 处理接收到的字节。
+   * @param {Uint8Array} data 接收到的数据。
+   * @return {void}
+   */
+  function handleRxData(data) {
+    state.rxBytes += data.byteLength;
+    pushRxDisplay(data);
+
+    if (protoChunkEnabled()) {
+      // 按「帧头 + 帧长」切帧：先累积，再切出完整帧，剩余部分留到下次
+      var merged = concatBytes(state.rxBuffer, data);
+      if (merged.length > MAX_PROTO_BUFFER) {
+        merged = merged.subarray(merged.length - MAX_PROTO_BUFFER);
+      }
+      var out = PR.findFrames(merged, state.proto);
+      state.rxBuffer = out.rest;
+      var i = 0;
+      for (i = 0; i < out.frames.length; i++) {
+        pushRxFrame(out.frames[i], true);
+      }
+    } else {
+      pushRxFrame(data, false);
+    }
+
+    updateCounters();
+  }
+
+  /**
+   * 关闭串口并清理资源。
+   * @return {Promise<void>}
+   */
+  async function closePort() {
+    saveSerialState(false);
+    await cleanupPort();
+    toast('串口已关闭', 'ok');
+  }
+
+  /**
+   * 释放 reader / writer 并关闭端口（异常断开时也走这里）。
+   * @return {Promise<void>}
+   */
+  async function cleanupPort() {
+    state.reading = false;
+    flushRxDisplay();
+
+    stopPeriodic();
+
+    if (state.reader) {
+      try {
+        await state.reader.cancel();
+      } catch (e) {
+        // 忽略取消异常
+      }
+      try {
+        state.reader.releaseLock();
+      } catch (e) {
+        // 忽略
+      }
+      state.reader = null;
+    }
+    if (state.writer) {
+      try {
+        await state.writer.close();
+      } catch (e) {
+        // 忽略
+      }
+      state.writer = null;
+    }
+    if (state.port) {
+      try {
+        await state.port.close();
+      } catch (e) {
+        // 忽略
+      }
+      pushEntry('SYS', '串口已关闭');
+    }
+    state.port = null;
+    state.connectedOptions = null;
+    el.btnOpen.disabled = false;
+    el.btnClose.disabled = true;
+    el.btnSelectPort.disabled = false;
+    el.portInfo.textContent = '未选择端口';
+    setPortStatus(false, '未连接');
+    updateCounters();
+  }
+
+  /* ================================================================ *
+   * 发送
+   * ================================================================ */
+
+  /**
+   * 执行一次发送。
+   * @param {boolean} [silent=false] 静默模式（定时发送时不弹提示）。
+   * @return {Promise<boolean>} 是否发送成功。
+   */
+  async function sendOnce(silent, appendCommandEnding) {
+    var parsed = parseTxInput(appendCommandEnding === true);
+    if (parsed.bytes.length === 0) {
+      if (!silent) { toast('发送数据为空', 'warn'); }
+      return false;
+    }
+
+    var algo = currentAlgo();
+    var spec = CS.getSpec(algo);
+    var frame = parsed.bytes;
+    if (el.chkAutoAppend.checked && spec.size > 0) {
+      frame = CS.append(parsed.bytes, algo, currentEndian());
+    } else {
+      frame = new Uint8Array(parsed.bytes);
+    }
+
+    if (!state.port || !state.port.writable) {
+      pushEntry('TX', frame);
+      if (!silent) {
+        toast('串口未连接，已把帧写入发送日志（离线模式，仅做校验预览）', 'warn');
+      }
+      return false;
+    }
+
+    try {
+      if (!state.writer) {
+        state.writer = state.port.writable.getWriter();
+      }
+      await state.writer.write(frame);
+      state.txBytes += frame.length;
+      pushEntry('TX', frame);
+      updateCounters();
+      if (!silent) {
+        toast('已发送 ' + frame.length + ' 字节：' + CS.bytesToHex(frame), 'ok');
+      }
+      saveHistory(el.txInput.value);
+      return true;
+    } catch (err) {
+      var msg = err && err.message ? err.message : String(err);
+      pushEntry('SYS', '发送失败：' + msg);
+      if (!silent) { toast('发送失败：' + msg, 'err'); }
+      return false;
+    }
+  }
+
+  /**
+   * 启动定时发送。
+   * @return {void}
+   */
+  function startPeriodic() {
+    var period = parseInt(el.txtPeriod.value, 10);
+    if (!isFinite(period) || period < 10) {
+      toast('周期无效，最小 10 ms', 'err');
+      el.chkPeriodic.checked = false;
+      return;
+    }
+    stopPeriodic();
+    // stopPeriodic() 会顺带取消勾选，这里恢复，保证「按钮/勾选框/定时器」三者状态一致
+    el.chkPeriodic.checked = true;
+    state.timer = window.setInterval(function () {
+      // 定时发送失败（如串口断开）时自动停止，避免刷屏
+      sendOnce(true).then(function (ok) {
+        if (!ok && !state.port) {
+          stopPeriodic();
+          toast('串口已断开，定时发送已停止', 'err');
+        }
+      });
+    }, period);
+    el.btnSend.textContent = '停止定时';
+    toast('已启动定时发送，周期 ' + period + ' ms', 'ok');
+  }
+
+  /**
+   * 停止定时发送。
+   * @return {void}
+   */
+  function stopPeriodic() {
+    if (state.timer !== null) {
+      window.clearInterval(state.timer);
+      state.timer = null;
+    }
+    el.btnSend.textContent = '发送';
+    el.chkPeriodic.checked = false;
+  }
+
+  /* ================================================================ *
+   * 发送历史
+   * ================================================================ */
+
+  /**
+   * 从 localStorage 载入发送历史。
+   * 兼容旧版（纯字符串数组）与新版（{text, name} 对象数组）。
+   * @return {void}
+   */
+  function normalizeListGroups(list) {
+    var raw = list && Array.isArray(list.groups) ? list.groups : [];
+    var groups = [];
+    for (var i = 0; i < raw.length; i++) {
+      var name = typeof raw[i] === 'string' ? raw[i] : (raw[i] && typeof raw[i].name === 'string' ? raw[i].name : '');
+      name = name.trim();
+      if (!name || groups.some(function (g) { return g.name === name; })) continue;
+      groups.push({ name: name, collapsed: !!(raw[i] && typeof raw[i] === 'object' && raw[i].collapsed), order: Math.max(1, parseInt(raw[i] && raw[i].order, 10) || i + 1) });
+    }
+    if (!groups.length) groups.push({ name: '默认分组', collapsed: false, order: 1 });
+    groups.sort(function (a, b) { return a.order - b.order; });
+    return groups;
+  }
+
+  function normalizeListItems(list) {
+    var groups = list.groups || [{ name: '默认分组' }];
+    var defaultGroup = groups[0].name;
+    return (Array.isArray(list.items) ? list.items : []).filter(function (x) { return x && typeof x.text === 'string'; }).map(function (x, idx) {
+      var group = typeof x.group === 'string' && x.group.trim() ? x.group.trim() : defaultGroup;
+      var known = groups.some(function (g) { return g.name === group; });
+      return { text: x.text, name: typeof x.name === 'string' ? x.name : '', mode: x.mode === 'ascii' ? 'ascii' : 'hex', periodic: !!x.periodic, order: Math.max(1, parseInt(x.order, 10) || idx + 1), delay: Math.max(0, parseInt(x.delay, 10) || 0), group: known ? group : defaultGroup };
+    });
+  }
+
+  function loadHistory() {
+    var saved = null;
+    try { saved = JSON.parse(window.localStorage.getItem(LS_COMMAND_LISTS) || 'null'); } catch (e) { saved = null; }
+    if (saved && Array.isArray(saved.lists) && saved.lists.length) {
+      state.commandLists = saved.lists.map(function (list, idx) {
+        var groups = normalizeListGroups(list);
+        return { name: (list && typeof list.name === 'string' && list.name.trim()) ? list.name : ('列表 ' + (idx + 1)), groups: groups, items: normalizeListItems({ groups: groups, items: list && list.items }) };
+      });
+      state.activeList = Math.max(0, Math.min(parseInt(saved.active, 10) || 0, state.commandLists.length - 1));
+    } else {
+      var arr = [];
+      try { var raw = window.localStorage.getItem(LS_HISTORY); arr = raw ? JSON.parse(raw) : []; if (!Array.isArray(arr)) arr = []; } catch (e2) { arr = []; }
+      var items = [];
+      for (var i = 0; i < arr.length; i++) {
+        var item = arr[i];
+        if (typeof item === 'string') items.push({ text: item, name: '', mode: 'hex', periodic: false, order: i + 1, delay: 1000, group: '默认分组' });
+        else if (item && typeof item.text === 'string') items.push({ text: item.text, name: typeof item.name === 'string' ? item.name : '', mode: item.mode === 'ascii' ? 'ascii' : 'hex', periodic: !!item.periodic, order: Math.max(1, parseInt(item.order, 10) || i + 1), delay: Math.max(0, parseInt(item.delay, 10) || 1000), group: '默认分组' });
+      }
+      state.commandLists = [{ name: '默认列表', groups: [{ name: '默认分组', collapsed: false, order: 1 }], items: items }];
+      state.activeList = 0;
+    }
+    syncActiveHistory();
+    renderCommandListSelector();
+    renderCommandGroupSelector();
+    renderHistory();
+  }
+
+  function syncActiveHistory() {
+    if (!state.commandLists.length) state.commandLists = [{ name: '默认列表', groups: [{ name: '默认分组', collapsed: false, order: 1 }], items: [] }];
+    if (state.activeList < 0 || state.activeList >= state.commandLists.length) state.activeList = 0;
+    var list = state.commandLists[state.activeList];
+    if (!Array.isArray(list.groups) || !list.groups.length) list.groups = [{ name: '默认分组' }];
+    state.history = Array.isArray(list.items) ? list.items : (list.items = []);
+  }
+
+  function getActiveGroupName() {
+    var list = state.commandLists[state.activeList];
+    if (!list || !list.groups || !list.groups.length) return '默认分组';
+    var value = el.selCommandGroup ? el.selCommandGroup.value : '';
+    return list.groups.some(function (g) { return g.name === value; }) ? value : list.groups[0].name;
+  }
+
+  function renderCommandGroupSelector() {
+    if (!el.selCommandGroup) return;
+    var list = state.commandLists[state.activeList]; if (!list) return;
+    var groups = list.groups && list.groups.length ? list.groups : [{ name: '默认分组', collapsed: false, order: 1 }];
+    groups.sort(function (a, b) { return (Math.max(1, parseInt(a.order, 10) || 1)) - (Math.max(1, parseInt(b.order, 10) || 1)); });
+    var old = el.selCommandGroup.value;
+    el.selCommandGroup.innerHTML = groups.map(function (g) { return '<option value="' + esc(g.name) + '">' + esc(g.name) + '</option>'; }).join('');
+    el.selCommandGroup.value = groups.some(function (g) { return g.name === old; }) ? old : groups[0].name;
+  }
+
+  function addCommandGroup() {
+    var list = state.commandLists[state.activeList]; if (!list) return;
+    var name = window.prompt('新分组名称', '分组 ' + (list.groups.length + 1)); if (name === null) return;
+    name = name.trim(); if (!name) return;
+    if (list.groups.some(function (g) { return g.name === name; })) { toast('分组名称已存在', 'warn'); return; }
+    list.groups.push({ name: name, collapsed: false, order: list.groups.length + 1 }); persistHistory(); renderCommandGroupSelector(); el.selCommandGroup.value = name; renderHistory();
+  }
+
+  function renameCommandGroup() {
+    var list = state.commandLists[state.activeList]; if (!list) return;
+    var old = getActiveGroupName(); var name = window.prompt('分组名称', old); if (name === null) return;
+    name = name.trim(); if (!name || name === old) return;
+    if (list.groups.some(function (g) { return g.name === name; })) { toast('分组名称已存在', 'warn'); return; }
+    list.items.forEach(function (item) { if (item.group === old) item.group = name; });
+    list.groups.forEach(function (g) { if (g.name === old) g.name = name; });
+    persistHistory(); renderCommandGroupSelector(); renderHistory(); el.selCommandGroup.value = name;
+  }
+
+  function deleteCommandGroup() {
+    var list = state.commandLists[state.activeList]; if (!list) return;
+    if (list.groups.length <= 1) { toast('至少保留一个分组', 'warn'); return; }
+    var old = getActiveGroupName(); if (!window.confirm('删除分组「' + old + '」？其中指令将移动到其他分组。')) return;
+    var target = list.groups.filter(function (g) { return g.name !== old; })[0].name;
+    list.items.forEach(function (item) { if (item.group === old) item.group = target; });
+    list.groups = list.groups.filter(function (g) { return g.name !== old; });
+    persistHistory(); renderCommandGroupSelector(); renderHistory(); el.selCommandGroup.value = target;
+  }
+
+  function renderCommandListSelector() {
+    if (!el.selCommandList) return;
+    var html = '';
+    for (var i = 0; i < state.commandLists.length; i++) html += '<option value="' + i + '">' + esc(state.commandLists[i].name) + '</option>';
+    el.selCommandList.innerHTML = html;
+    el.selCommandList.value = String(state.activeList);
+  }
+
+  function addCommandList() {
+    var name = window.prompt('新列表名称', '列表 ' + (state.commandLists.length + 1));
+    if (name === null) return;
+    name = name.trim() || ('列表 ' + (state.commandLists.length + 1));
+    state.commandLists.push({ name: name, groups: [{ name: '默认分组', collapsed: false, order: 1 }], items: [] });
+    state.activeList = state.commandLists.length - 1; syncActiveHistory(); persistHistory(); renderCommandListSelector(); renderCommandGroupSelector(); renderHistory();
+  }
+
+  function renameCommandList() {
+    var list = state.commandLists[state.activeList]; if (!list) return;
+    var name = window.prompt('列表名称', list.name); if (name === null) return;
+    name = name.trim(); if (!name) return; list.name = name; persistHistory(); renderCommandListSelector();
+  }
+
+  function deleteCommandList() {
+    if (state.commandLists.length <= 1) { toast('至少保留一个指令列表', 'warn'); return; }
+    var list = state.commandLists[state.activeList];
+    if (!window.confirm('删除列表「' + list.name + '」及其中全部指令？')) return;
+    state.commandLists.splice(state.activeList, 1);
+    if (state.activeList >= state.commandLists.length) state.activeList = state.commandLists.length - 1;
+    syncActiveHistory(); persistHistory(); renderCommandListSelector(); renderCommandGroupSelector(); renderHistory();
+  }
+
+  /**
+   * 把发送历史写入 localStorage。
+   * @return {void}
+   */
+  function persistHistory() {
+    try {
+      window.localStorage.setItem(LS_COMMAND_LISTS, JSON.stringify({ active: state.activeList, lists: state.commandLists }));
+      window.localStorage.setItem(LS_HISTORY, JSON.stringify(state.history));
+    } catch (e) {
+      // 隐私模式下 localStorage 可能不可用，忽略
+    }
+  }
+
+  /**
+   * 保存一条发送历史（同一内容只保留一条，名称随记录保留）。
+   * @param {string} text 输入框原始文本。
+   * @return {void}
+   */
+  function saveHistory(text) {
+    if (!text) { return; }
+    var i = 0;
+    for (i = 0; i < state.history.length; i++) {
+      if (state.history[i].text === text && (state.history[i].mode || 'hex') === txMode()) {
+        // 已在列表中：不重复添加，也不改变位置，保持列表顺序稳定
+        return;
+      }
+    }
+    state.history.unshift({ text: text, name: '', mode: txMode(), periodic: false, order: state.history.length + 1, delay: 1000, group: getActiveGroupName() });
+    persistHistory();
+    renderHistory();
+  }
+
+  /**
+   * 新增一条指令（附带当前输入框内容，便于快速建库）。
+   * @return {void}
+   */
+  function addPreset() {
+    var draft = (el.txInput.value || '').trim();
+    var exists = false;
+    var i = 0;
+    if (draft) {
+      for (i = 0; i < state.history.length; i++) {
+        if (state.history[i].text === draft && (state.history[i].mode || 'hex') === txMode()) { exists = true; break; }
+      }
+    }
+
+    var groupName = getActiveGroupName();
+
+    // 新指令的“顺序”只在当前分组内计算，避免与其它分组的条目互相影响。
+    var nextOrder = 1;
+    for (i = 0; i < state.history.length; i++) {
+      if ((state.history[i].group || groupName) === groupName) {
+        nextOrder = Math.max(nextOrder, (parseInt(state.history[i].order, 10) || 0) + 1);
+      }
+    }
+
+    // 输入框有内容且列表里还没有 → 直接存这条；否则新增一条空白条目。
+    // 使用 push 追加到数据数组，不再 unshift 整个数组，避免新增当前分组指令时
+    // 改变其它分组所有条目的数组下标，造成“覆盖下一个分组第一条”的现象。
+    var useDraft = draft !== '' && !exists;
+    var newItem = useDraft
+      ? { text: draft, name: '', mode: txMode(), periodic: false, order: nextOrder, delay: 1000, group: groupName }
+      : { text: '', name: '新指令', mode: txMode(), periodic: false, order: nextOrder, delay: 1000, group: groupName };
+
+    state.history.push(newItem);
+    var newIdx = state.history.length - 1;
+
+    persistHistory();
+    renderHistory();
+
+    // 精确聚焦刚新增的条目，而不是固定查找 data-idx=0。
+    var first = el.presetBody.querySelector('tr[data-idx="' + newIdx + '"] input[data-key="name"]');
+    if (first) {
+      first.focus();
+      first.select();
+    }
+    toast(useDraft ? '已把当前发送内容存为新指令' : '已新增空白指令，请填写数据', 'ok');
+  }
+
+  /** 打开某条指令的数据编辑弹窗。 */
+  function openCommandDataDialog(idx) {
+    var item = state.history[idx];
+    if (!item) return;
+    state.commandDataEditIdx = idx;
+    el.commandDataDialogName.textContent = item.name ? '「' + item.name + '」' : '未命名指令';
+    el.commandDataDialogText.value = item.text || '';
+    var mode = item.mode === 'ascii' ? 'ascii' : 'hex';
+    var radio = el.commandDataDialog.querySelector('input[name="commandDataDialogMode"][value="' + mode + '"]');
+    if (radio) radio.checked = true;
+    el.commandDataDialog.classList.add('open');
+    el.commandDataDialog.setAttribute('aria-hidden', 'false');
+    window.setTimeout(function () { el.commandDataDialogText.focus(); }, 0);
+  }
+
+  function closeCommandDataDialog() {
+    state.commandDataEditIdx = -1;
+    el.commandDataDialog.classList.remove('open');
+    el.commandDataDialog.setAttribute('aria-hidden', 'true');
+  }
+
+  function saveCommandDataDialog() {
+    var idx = state.commandDataEditIdx;
+    var item = state.history[idx];
+    if (!item) { closeCommandDataDialog(); return; }
+    item.text = el.commandDataDialogText.value;
+    var radio = el.commandDataDialog.querySelector('input[name="commandDataDialogMode"]:checked');
+    item.mode = radio && radio.value === 'ascii' ? 'ascii' : 'hex';
+    persistHistory();
+    renderHistory();
+    closeCommandDataDialog();
+  }
+
+  /**
+   * 指令表格内的名称 / 数据就地编辑（不重绘表格，避免输入时失去焦点）。
+   * @param {Event} ev 事件对象。
+   * @return {void}
+   */
+  function onPresetInput(ev) {
+    var node = ev.target;
+    var key = node.getAttribute ? node.getAttribute('data-key') : null;
+    if (!key) { return; }
+    if (key === 'group-order') {
+      var groupRow = node.closest ? node.closest('tr[data-group-index]') : null;
+      if (!groupRow) return;
+      var groupIndex = parseInt(groupRow.getAttribute('data-group-index'), 10);
+      var activeList = state.commandLists[state.activeList];
+      if (!activeList || !activeList.groups[groupIndex]) return;
+      activeList.groups[groupIndex].order = Math.max(1, parseInt(node.value, 10) || 1);
+      persistHistory();
+      if (ev.type === 'change') {
+        activeList.groups.sort(function (a, b) { return a.order - b.order; });
+        renderCommandGroupSelector();
+        renderHistory();
+      }
+      return;
+    }
+    var row = node.closest ? node.closest('tr[data-idx]') : null;
+    if (!row) { return; }
+    var idx = parseInt(row.getAttribute('data-idx'), 10);
+    var item = state.history[idx];
+    if (!item) { return; }
+    if (key === 'periodic') item.periodic = !!node.checked;
+    else if (key === 'order') item.order = Math.max(1, parseInt(node.value, 10) || 1);
+    else if (key === 'delay') item.delay = Math.max(0, parseInt(node.value, 10) || 0);
+    else item[key] = node.value;
+    persistHistory();
+  }
+
+  /**
+   * 立即发送列表中的某条指令。
+   * @param {number} idx 列表下标。
+   * @return {void}
+   */
+  function sendPreset(idx) {
+    var item = state.history[idx];
+    if (!item) { return; }
+    if (!item.text || !item.text.trim()) {
+      toast('这条指令的数据为空，请先填写', 'warn');
+      return;
+    }
+    el.txInput.value = item.text;
+
+    // 严格使用指令保存的格式发送，不再根据内容猜测 HEX / ASCII。
+    var mode = item.mode === 'ascii' ? 'ascii' : 'hex';
+    var modeRadio = document.querySelector('input[name="txMode"][value="' + mode + '"]');
+    if (modeRadio && !modeRadio.checked) {
+      modeRadio.checked = true;
+      modeRadio.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    updatePreview();
+    sendOnce(false, true);
+
+    var row = el.presetBody.querySelector('tr[data-idx="' + idx + '"]');
+    if (row) {
+      row.classList.add('row-flash');
+      window.setTimeout(function () { row.classList.remove('row-flash'); }, 420);
+    }
+  }
+
+  /**
+   * 删除列表中的某条指令。
+   * @param {number} idx 列表下标。
+   * @return {void}
+   */
+  function deletePreset(idx) {
+    var item = state.history[idx];
+    if (!item) { return; }
+    state.history.splice(idx, 1);
+    persistHistory();
+    renderHistory();
+    toast('已删除「' + (item.name || item.text || '空指令') + '」', 'ok');
+  }
+
+  /**
+   * 指令表格的操作按钮分发。
+   * @param {Event} ev 事件对象。
+   * @return {void}
+   */
+  function onPresetAction(ev) {
+    // 点击按钮内部的 span / 图标时，向上找到真正带 data-act 的按钮。
+    var node = ev.target && ev.target.closest ? ev.target.closest('[data-act]') : null;
+    if (!node || !el.presetBody.contains(node)) return;
+    var act = node.getAttribute('data-act');
+    if (act === 'toggle-group') {
+      var groupRow = node.closest ? node.closest('tr[data-group-index]') : null;
+      if (!groupRow) return;
+      var gi = parseInt(groupRow.getAttribute('data-group-index'), 10);
+      var list = state.commandLists[state.activeList];
+      if (!list || !list.groups[gi]) return;
+      list.groups[gi].collapsed = !list.groups[gi].collapsed;
+      persistHistory();
+      renderHistory();
+      return;
+    }
+    if (!act) { return; }
+    if (act === 'edit-data') {
+      var dataRow = node.closest ? node.closest('tr[data-idx]') : null;
+      if (!dataRow) return;
+      openCommandDataDialog(parseInt(dataRow.getAttribute('data-idx'), 10));
+      return;
+    }
+    var row = node.closest ? node.closest('tr[data-idx]') : null;
+    if (!row) { return; }
+    var idx = parseInt(row.getAttribute('data-idx'), 10);
+    if (act === 'send') {
+      sendPreset(idx);
+    } else if (act === 'del') {
+      var item = state.history[idx];
+      if (!item) { return; }
+      if (!window.confirm('确定删除指令「' + (item.name || item.text || '空指令') + '」？')) { return; }
+      deletePreset(idx);
+    }
+  }
+
+  /**
+   * 刷新指令条数提示。
+   * @return {void}
+   */
+  function updatePresetHint() {
+    var n = state.history.length;
+    el.presetHint.textContent = n === 0 ? '共 0 条' : ('共 ' + n + ' 条 · 已存本地');
+  }
+
+  /**
+   * 渲染指令列表表格。
+   * @return {void}
+   */
+  function renderGroupOptions(selected) {
+    var list = state.commandLists[state.activeList];
+    var groups = list && list.groups && list.groups.length ? list.groups : [{ name: '默认分组' }];
+    return groups.map(function (g) { return '<option value="' + esc(g.name) + '"' + (g.name === selected ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join('');
+  }
+
+  function renderHistory() {
+    if (state.history.length === 0) {
+      el.presetBody.innerHTML =
+        '<tr><td colspan="8" class="placeholder-cell">' +
+        '暂无指令。发送一次数据会自动记录，或点「+ 新增指令」手动创建。</td></tr>';
+      updatePresetHint();
+      return;
+    }
+
+    var list = state.commandLists[state.activeList];
+    var groups = list && Array.isArray(list.groups) && list.groups.length ? list.groups : [{ name: '默认分组', collapsed: false, order: 1 }];
+    if (list && (!Array.isArray(list.groups) || !list.groups.length)) list.groups = groups;
+    for (var go = 0; go < groups.length; go++) {
+      if (!Number.isFinite(Number(groups[go].order)) || Number(groups[go].order) < 1) groups[go].order = go + 1;
+    }
+    groups.sort(function (a, b) { return a.order - b.order; });
+
+    var html = '';
+    for (var gi = 0; gi < groups.length; gi++) {
+      var group = groups[gi];
+      var groupItems = [];
+      for (var i = 0; i < state.history.length; i++) {
+        var item = state.history[i];
+        if ((item.group || groups[0].name) === group.name) groupItems.push({ idx: i, item: item });
+      }
+      groupItems.sort(function(a, b) {
+        var ao = Math.max(1, parseInt(a.item.order, 10) || (a.idx + 1));
+        var bo = Math.max(1, parseInt(b.item.order, 10) || (b.idx + 1));
+        return ao - bo || a.idx - b.idx;
+      });
+
+      html += '<tr class="command-group-row" data-group-index="' + gi + '">' +
+        '<td colspan="8">' +
+          '<button type="button" class="group-toggle sm" data-act="toggle-group" title="折叠/展开分组">' + (group.collapsed ? '▶' : '▼') + '</button>' +
+          '<strong>' + esc(group.name) + '</strong>' +
+          '<span class="group-count">' + groupItems.length + ' 条</span>' +
+          '<span class="group-count">分组顺序</span>' +
+          '<input type="number" data-key="group-order" min="1" step="1" value="' + Math.max(1, parseInt(group.order, 10) || (gi + 1)) + '" title="分组显示顺序，数字越小越靠前" style="width:64px;margin-left:8px;">' +
+        '</td>' +
+      '</tr>';
+
+      if (group.collapsed) continue;
+      for (var j = 0; j < groupItems.length; j++) {
+        var idx = groupItems[j].idx;
+        var item = groupItems[j].item;
+        if (!item.order) item.order = idx + 1;
+        if (typeof item.delay !== 'number') item.delay = 1000;
+        html += '<tr data-idx="' + idx + '">' +
+          '<td style="text-align:center"><input type="checkbox" data-key="periodic"' + (item.periodic ? ' checked' : '') + ' title="加入定时发送"></td>' +
+          '<td><input type="number" data-key="order" min="1" step="1" value="' + item.order + '" title="定时发送顺序"></td>' +
+          '<td><input type="number" data-key="delay" min="0" step="10" value="' + item.delay + '" title="本指令发送后等待的毫秒数"></td>' +
+          '<td><input type="text" data-key="name" value="' + esc(item.name) + '" placeholder="未命名"></td>' +
+          '<td><select data-key="group">' + renderGroupOptions(item.group) + '</select></td>' +
+          '<td><select data-key="mode"><option value="hex"' + ((item.mode || 'hex') === 'hex' ? ' selected' : '') + '>HEX</option><option value="ascii"' + (item.mode === 'ascii' ? ' selected' : '') + '>ASCII</option></select></td>' +
+          '<td class="command-data-cell"><button type="button" class="command-data-button" data-act="edit-data" title="点击编辑指令数据">' + (item.text ? esc(item.text) : '<span class="command-data-empty">点击编辑数据</span>') + '</button></td>' +
+          '<td class="op-cell" style="display:flex;gap:14px;align-items:center;"><button data-act="send" class="primary" title="立即发送这条指令">▶</button><button data-act="del" class="danger" title="删除这条指令">✕</button></td>' +
+        '</tr>';
+      }
+    }
+    el.presetBody.innerHTML = html;
+    updatePresetHint();
+  }
+
+  /** 指令列表定时发送：按“顺序”升序循环发送，发送每条后等待该条的延时。 */
+  function stopPresetPeriodic(showToast) {
+    if (state.presetTimer !== null) { window.clearTimeout(state.presetTimer); state.presetTimer = null; }
+    state.presetPeriodicRunning = false;
+    if (el.chkPresetPeriodic) el.chkPresetPeriodic.checked = false;
+    if (el.btnPresetPeriodic) el.btnPresetPeriodic.textContent = '启动定时';
+    if (showToast) toast('指令列表定时发送已停止', 'warn');
+  }
+
+  function startPresetPeriodic() {
+    var jobs = [];
+    for (var i = 0; i < state.history.length; i++) {
+      if (state.history[i].periodic && state.history[i].text && state.history[i].text.trim()) {
+        jobs.push({ idx: i, item: state.history[i] });
+      }
+    }
+    if (!jobs.length) {
+      toast('请先勾选至少一条有效指令', 'warn');
+      if (el.chkPresetPeriodic) el.chkPresetPeriodic.checked = false;
+      return;
+    }
+    jobs.sort(function(a,b) { return (a.item.order || 1) - (b.item.order || 1) || a.idx - b.idx; });
+    stopPresetPeriodic(false);
+    state.presetPeriodicRunning = true;
+    el.chkPresetPeriodic.checked = true;
+    el.btnPresetPeriodic.textContent = '停止定时';
+    var pos = 0;
+    function next() {
+      if (!state.presetPeriodicRunning) return;
+      var job = jobs[pos];
+      sendPreset(job.idx);
+      var delay = Math.max(0, parseInt(job.item.delay, 10) || 0);
+      pos = (pos + 1) % jobs.length;
+      state.presetTimer = window.setTimeout(next, delay);
+    }
+    next();
+    toast('已启动 ' + jobs.length + ' 条指令循环定时发送', 'ok');
+  }
+
+  /* ================================================================ *
+   * 文件保存：另存为对话框 + 直接下载回退
+   * ================================================================ */
+
+  /**
+   * 判断是否可以走「另存为」对话框。
+   * 需同时满足：用户勾选了开关，且浏览器提供 File System Access API。
+   * @return {boolean} 可用时返回 true。
+   */
+  function canSaveAs() {
+    return !!(el.chkAskSavePath && el.chkAskSavePath.checked &&
+              typeof window.showSaveFilePicker === 'function');
+  }
+
+  /**
+   * 用 Blob + `<a download>` 直接下载（兜底方案，所有浏览器都可用）。
+   * @param {string} fileName 文件名。
+   * @param {string} text 文件内容。
+   * @param {string} mimeType MIME 类型（含 charset）。
+   * @return {void}
+   */
+  function downloadByAnchor(fileName, text, mimeType) {
+    var blob = new Blob([text], { type: mimeType });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  /**
+   * 用 File System Access API 弹出系统「另存为」对话框并写入文件。
+   * @param {string} fileName 建议文件名。
+   * @param {string} text 文件内容。
+   * @param {string} mimeType MIME 类型（含 charset），accept 里只取分号前的裸类型。
+   * @return {Promise<void>} 成功写入时 resolve；用户取消（AbortError）或其它错误时 reject。
+   */
+  function saveByPicker(fileName, text, mimeType) {
+    var bareType = mimeType.split(';')[0];
+    var ext = fileName.lastIndexOf('.') >= 0
+      ? fileName.substring(fileName.lastIndexOf('.') + 1)
+      : '';
+    var accept = {};
+    accept[bareType] = ext === '' ? [] : ['.' + ext];
+
+    return window.showSaveFilePicker({
+      suggestedName: fileName,
+      types: [{ description: '导出文件', accept: accept }]
+    }).then(function (handle) {
+      return handle.createWritable();
+    }).then(function (writable) {
+      return writable.write(text).then(function () {
+        return writable.close();
+      });
+    });
+  }
+
+  /**
+   * 保存文件：优先弹「另存为」让用户选位置，不可用或被拒时回退为直接下载。
+   * 任何情况下都不会让导出功能失效。
+   * @param {string} fileName 建议 / 实际文件名。
+   * @param {string} text 文件内容。
+   * @param {string} mimeType MIME 类型（含 charset）。
+   * @param {string} [okMessage] 导出成功时的提示文案；不传则不提示。
+   * @return {void}
+   */
+  function saveFileAs(fileName, text, mimeType, okMessage) {
+    var finish = function () {
+      if (okMessage) { toast(okMessage, 'ok'); }
+    };
+
+    if (!canSaveAs()) {
+      // 未勾选开关或浏览器不支持：走原来的 <a download>
+      downloadByAnchor(fileName, text, mimeType);
+      finish();
+      return;
+    }
+
+    saveByPicker(fileName, text, mimeType).then(function () {
+      finish();
+    }).catch(function (err) {
+      if (err && err.name === 'AbortError') {
+        // 用户在保存框里点了取消：静默返回，不提示也不导出
+        return;
+      }
+      // 不支持 / 被策略拦截 / 写入失败：一律回退，保证仍能导出
+      downloadByAnchor(fileName, text, mimeType);
+      finish();
+    });
+  }
+
+  /* ================================================================ *
+   * 指令列表：导入导出
+   * ================================================================ */
+
+  /**
+   * 把当前指令列表导出为 JSON 文件并触发下载。
+   * @return {void}
+   */
+  function exportCommands() {
+    if (state.history.length === 0) {
+      toast('指令列表为空，没有可导出的内容', 'warn');
+      return;
+    }
+    var commands = [];
+    var i = 0;
+    for (i = 0; i < state.history.length; i++) {
+      commands.push({
+        name: state.history[i].name || '',
+        text: state.history[i].text || '',
+        mode: state.history[i].mode === 'ascii' ? 'ascii' : 'hex',
+        periodic: !!state.history[i].periodic, order: state.history[i].order || (i + 1), delay: Math.max(0, parseInt(state.history[i].delay, 10) || 0), group: state.history[i].group || getActiveGroupName()
+      });
+    }
+    var payload = {
+      type: 'serial-debugger-commands',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      groups: (state.commandLists[state.activeList].groups || []).map(function (g) { return { name: g.name }; }),
+      commands: commands
+    };
+    var text = JSON.stringify(payload, null, 2);
+    var fileName = 'commands-' + fmtFileStamp(Date.now()) + '.json';
+    saveFileAs(fileName, text, 'application/json;charset=utf-8',
+               '已导出 ' + commands.length + ' 条指令');
+  }
+
+  /**
+   * 把导入的原始数据规范化为 {name, text} 数组。
+   * 兼容三种格式：
+   *   1) 标准格式  { type, version, commands: [{name, text}] }
+   *   2) 裸数组    [{name, text}]
+   *   3) 旧版      ["01 03 00 00 00 01", ...]（纯字符串数组）
+   * 另兼容 history 键（直接导入 localStorage 导出物）。
+   * @param {*} obj JSON.parse 之后的顶层对象。
+   * @return {{list: Array<{name: string, text: string}>, invalid: number}|null}
+   *         list 为规范化后的有效条目，invalid 为被判定无效的条目数；
+   *         顶层结构不合法时返回 null。
+   */
+  function normalizeCommands(obj) {
+    var raw = null;
+    if (obj && typeof obj === 'object' && Array.isArray(obj.commands)) {
+      raw = obj.commands;
+    } else if (Array.isArray(obj)) {
+      raw = obj;
+    } else if (obj && typeof obj === 'object' && Array.isArray(obj.history)) {
+      raw = obj.history;
+    } else {
+      return null;
+    }
+
+    var out = [];
+    var invalid = 0;
+    var i = 0;
+    for (i = 0; i < raw.length; i++) {
+      var item = raw[i];
+      if (typeof item === 'string') {
+        // 旧版纯字符串数组
+        if (item.trim() === '') { invalid++; continue; }
+        out.push({ name: '', text: item, mode: 'hex' });
+      } else if (item && typeof item === 'object') {
+        var dataText = typeof item.text === 'string' ? item.text : '';
+        if (dataText.trim() === '') { invalid++; continue; }
+        out.push({
+          name: typeof item.name === 'string' ? item.name : '',
+          text: dataText,
+          mode: item.mode === 'ascii' ? 'ascii' : 'hex', periodic: !!item.periodic, order: Math.max(1, parseInt(item.order, 10) || (out.length + 1)), delay: Math.max(0, parseInt(item.delay, 10) || 0), group: typeof item.group === 'string' ? item.group : ''
+        });
+      } else {
+        // null / 数字 / 布尔等无法识别的条目
+        invalid++;
+      }
+    }
+    return { list: out, invalid: invalid };
+  }
+
+  /**
+   * 从 JSON 文本导入指令列表：按 text 去重后追加到末尾，不破坏现有顺序。
+   * 任何异常输入都只弹提示，不抛错。
+   * @param {string} text 文件内容（JSON 文本）。
+   * @return {void}
+   */
+  function importCommands(text) {
+    var obj = null;
+    try {
+      obj = JSON.parse(text);
+    } catch (e) {
+      toast('导入失败：不是合法的 JSON', 'err');
+      return;
+    }
+
+    var norm = normalizeCommands(obj);
+    if (norm === null) {
+      toast('导入失败：未找到指令数组', 'err');
+      return;
+    }
+    var list = norm.list;
+    var activeListForImport = state.commandLists[state.activeList];
+    if (Array.isArray(obj.groups)) {
+      obj.groups.forEach(function (g) {
+        var name = typeof g === 'string' ? g : (g && typeof g.name === 'string' ? g.name : '');
+        name = name.trim();
+        if (name && !activeListForImport.groups.some(function (x) { return x.name === name; })) activeListForImport.groups.push({ name: name, collapsed: !!(raw[i] && typeof raw[i] === 'object' && raw[i].collapsed), order: Math.max(1, parseInt(raw[i] && raw[i].order, 10) || i + 1) });
+      });
+    }
+    if (list.length === 0) {
+      toast('导入失败：文件里没有有效指令', 'warn');
+      return;
+    }
+
+    var added = 0;
+    // 规范化阶段就被判为无效（空数据 / 无法识别）的条目也要计入跳过数
+    var skipped = norm.invalid;
+    var i = 0;
+    var j = 0;
+    for (i = 0; i < list.length; i++) {
+      var item = list[i];
+      var dup = false;
+      for (j = 0; j < state.history.length; j++) {
+        if (state.history[j].text === item.text && (state.history[j].mode || 'hex') === (item.mode || 'hex')) { dup = true; break; }
+      }
+      if (dup) {
+        // 已存在相同数据：跳过，保留现有名称与位置
+        skipped++;
+        continue;
+      }
+      var importedGroup = item.group && item.group.trim() ? item.group.trim() : getActiveGroupName();
+       if (!activeListForImport.groups.some(function (g) { return g.name === importedGroup; })) activeListForImport.groups.push({ name: importedGroup });
+       state.history.push({ text: item.text, name: item.name, mode: item.mode === 'ascii' ? 'ascii' : 'hex', periodic: !!item.periodic, order: item.order || (state.history.length + 1), delay: Math.max(0, parseInt(item.delay, 10) || 0), group: importedGroup });
+      added++;
+    }
+
+    persistHistory();
+    renderHistory();
+
+    var msg = '已导入 ' + added + ' 条，跳过 ' + skipped + ' 条重复或无效';
+    toast(msg, added === 0 ? 'warn' : 'ok');
+  }
+
+  /** 导出全部指令列表，作为完整备份。 */
+  function exportAllCommands() {
+    if (!state.commandLists.length) {
+      toast('没有可导出的指令列表', 'warn');
+      return;
+    }
+    var lists = state.commandLists.map(function (list) {
+      return {
+        name: list.name || '',
+        groups: (list.groups || [{ name: '默认分组' }]).map(function (g) { return { name: g.name }; }),
+        items: (list.items || []).map(function (item) {
+          return {
+            name: item.name || '',
+            text: item.text || '',
+            mode: item.mode === 'ascii' ? 'ascii' : 'hex', periodic: !!item.periodic, order: item.order || 1, delay: Math.max(0, parseInt(item.delay, 10) || 0), group: item.group || '默认分组'
+          };
+        })
+      };
+    });
+    var payload = {
+      type: 'serial-debugger-command-lists',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      active: state.activeList,
+      lists: lists
+    };
+    saveFileAs('command-lists-' + fmtFileStamp(Date.now()) + '.json',
+               JSON.stringify(payload, null, 2),
+               'application/json;charset=utf-8',
+               '已导出全部 ' + lists.length + ' 个列表');
+  }
+
+  /** 导入完整列表备份。为避免意外丢失，导入前确认并整体替换现有列表。 */
+  function importAllCommands(text) {
+    var obj;
+    try { obj = JSON.parse(text); }
+    catch (e) { toast('导入失败：不是合法的 JSON', 'err'); return; }
+
+    if (!obj || typeof obj !== 'object' || !Array.isArray(obj.lists) || obj.lists.length === 0) {
+      toast('导入失败：这不是“全部列表”备份文件', 'err');
+      return;
+    }
+
+    var lists = [];
+    var invalid = 0;
+    for (var i = 0; i < obj.lists.length; i++) {
+      var rawList = obj.lists[i];
+      if (!rawList || typeof rawList !== 'object' || !Array.isArray(rawList.items)) {
+        invalid++;
+        continue;
+      }
+      var groups = normalizeListGroups(rawList);
+      var items = [];
+      for (var j = 0; j < rawList.items.length; j++) {
+        var x = rawList.items[j];
+        if (!x || typeof x.text !== 'string' || x.text.trim() === '') { invalid++; continue; }
+        var xGroup = typeof x.group === 'string' && x.group.trim() ? x.group.trim() : groups[0].name;
+        if (!groups.some(function (g) { return g.name === xGroup; })) groups.push({ name: xGroup });
+        items.push({
+          name: typeof x.name === 'string' ? x.name : '',
+          text: x.text,
+          mode: x.mode === 'ascii' ? 'ascii' : 'hex', periodic: !!x.periodic, order: Math.max(1, parseInt(x.order, 10) || (items.length + 1)), delay: Math.max(0, parseInt(x.delay, 10) || 0), group: xGroup
+        });
+      }
+      lists.push({
+        name: (typeof rawList.name === 'string' && rawList.name.trim()) ? rawList.name.trim() : ('列表 ' + (lists.length + 1)),
+        groups: groups,
+        items: items
+      });
+    }
+    if (!lists.length) { toast('导入失败：文件里没有有效列表', 'warn'); return; }
+    if (!window.confirm('导入全部列表会替换当前全部 ' + state.commandLists.length + ' 个列表，继续？')) return;
+
+    state.commandLists = lists;
+    var active = parseInt(obj.active, 10);
+    state.activeList = isNaN(active) ? 0 : Math.max(0, Math.min(active, lists.length - 1));
+    syncActiveHistory();
+    persistHistory();
+    renderCommandListSelector();
+    renderCommandGroupSelector();
+    renderHistory();
+    toast('已导入全部 ' + lists.length + ' 个列表' + (invalid ? '，跳过 ' + invalid + ' 个无效项' : ''), 'ok');
+  }
+
+  /* ================================================================ *
+   * 导出
+   * ================================================================ */
+
+  /**
+   * 把日志导出为文本文件并触发下载。
+   * @param {string} ext 扩展名，'txt' 或 'log'。
+   * @return {void}
+   */
+  function exportLog(ext) {
+    if (state.entries.length === 0) {
+      toast('没有可导出的日志', 'warn');
+      return;
+    }
+    var lines = [];
+    lines.push('# 串口调试助手 日志导出');
+    lines.push('# 导出时间：' + new Date().toLocaleString());
+    lines.push('# 格式：[时间] 方向 HEX | ASCII');
+    lines.push('');
+    var i = 0;
+    for (i = 0; i < state.entries.length; i++) {
+      var e = state.entries[i];
+      if (e.dir === 'SYS') {
+        lines.push('[' + fmtTime(e.ts) + '] SYS  ' + (e.text || CS.bytesToAscii(e.bytes)));
+      } else {
+        lines.push('[' + fmtTime(e.ts) + '] ' + e.dir + '   HEX: ' + CS.bytesToHex(e.bytes) +
+                   '   | ASCII: ' + CS.bytesToAscii(e.bytes).replace(/[\r\n\t]/g, '.'));
+      }
+    }
+
+    var fileName = 'serial-' + fmtFileStamp(Date.now()) + '.' + ext;
+    saveFileAs(fileName, lines.join('\r\n'), 'text/plain;charset=utf-8',
+               '已导出 ' + state.entries.length + ' 条日志');
+  }
+
+  /* ================================================================ *
+   * 协议解析：配置读写
+   * ================================================================ */
+
+  /**
+   * 从 localStorage 载入协议；没有存档时回落到内置示例协议。
+   * @return {void}
+   */
+  function loadProto() {
+    var loaded = false;
+    try {
+      var raw = window.localStorage.getItem(LS_PROTO);
+      if (raw) {
+        state.proto = PR.normalize(JSON.parse(raw));
+        loaded = true;
+      }
+    } catch (e) {
+      // 存档损坏时回落到示例协议
+    }
+    if (!loaded) {
+      state.proto = PR.sampleProtocol();
+    }
+    syncProtoHeaderUi();
+    renderProtoTable();
+    renderParseResult();
+    updateFieldHint();
+  }
+
+  /**
+   * 把当前协议写入 localStorage。
+   * @param {boolean} [silent=false] 静默模式（自动保存时不弹提示）。
+   * @return {void}
+   */
+  function persistProto(silent) {
+    try {
+      window.localStorage.setItem(LS_PROTO, JSON.stringify(state.proto));
+      if (!silent) { toast('协议配置已保存', 'ok'); }
+    } catch (e) {
+      toast('保存失败：localStorage 不可用（隐私模式？）', 'err');
+    }
+  }
+
+  /**
+   * 把协议头部信息（名称 / 基准 / 帧头 / 帧长）同步到输入框。
+   * @return {void}
+   */
+  function syncProtoHeaderUi() {
+    el.txtProtoName.value = state.proto.name;
+    el.selProtoBase.value = String(state.proto.base);
+    el.txtProtoHeader.value = state.proto.header;
+    el.txtProtoLen.value = String(state.proto.frameLength);
+  }
+
+  /**
+   * 从输入框读回协议头部信息。
+   * @return {void}
+   */
+  function readProtoHeaderUi() {
+    state.proto.name = el.txtProtoName.value || '自定义协议';
+    state.proto.base = el.selProtoBase.value === '0' ? 0 : 1;
+    state.proto.header = el.txtProtoHeader.value || '';
+    var len = parseInt(el.txtProtoLen.value, 10);
+    state.proto.frameLength = isFinite(len) && len > 0 ? len : 0;
+  }
+
+  /**
+   * 渲染字段定义表格。
+   * 注意：仅在结构变化（增删 / 移位 / 切类型 / 载入）时调用，
+   * 普通输入走 onProtoFieldChange 就地更新模型，避免输入过程中失去焦点。
+   * @return {void}
+   */
+  function renderProtoTable() {
+    var fields = state.proto.fields;
+    if (fields.length === 0) {
+      el.protoBody.innerHTML =
+        '<tr><td colspan="12" style="padding:14px;text-align:center;color:#a89984;">' +
+        '尚未定义字段，点击「+ 新增字段」或「载入示例协议」开始</td></tr>';
+      return;
+    }
+
+    var typeOptions = '';
+    var t = 0;
+    for (t = 0; t < PR.TYPES.length; t++) {
+      typeOptions += '<option value="' + esc(PR.TYPES[t].id) + '">' + esc(PR.TYPES[t].label) + '</option>';
+    }
+
+    var html = '';
+    var i = 0;
+    for (i = 0; i < fields.length; i++) {
+      var f = fields[i];
+      var isEnum = f.type === 'enum';
+      html += '<tr data-idx="' + i + '"' + (isEnum ? ' class="row-enum"' : '') + '>' +
+        '<td class="idx-cell">' + (i + 1) + '</td>' +
+        '<td><input type="text" data-key="name" value="' + esc(f.name) + '"></td>' +
+        '<td><input type="number" data-key="offset" value="' + f.offset + '" step="1"></td>' +
+        '<td><input type="number" data-key="length" value="' + f.length + '" min="1" max="' +
+            PR.MAX_FIELD_BYTES + '" step="1" title="≥2 时按字节序合并取值"></td>' +
+        '<td><select data-key="type">' + typeOptions + '</select></td>' +
+        '<td><select data-key="endian">' +
+            '<option value="big"' + (f.endian === 'big' ? ' selected' : '') + '>高字节在前</option>' +
+            '<option value="little"' + (f.endian === 'little' ? ' selected' : '') + '>低字节在前</option>' +
+        '</select></td>' +
+        '<td><input type="number" data-key="scale" value="' + f.scale + '" step="any"></td>' +
+        '<td><input type="number" data-key="bias" value="' + f.bias + '" step="any"></td>' +
+        '<td><input type="text" data-key="unit" value="' + esc(f.unit) + '"></td>' +
+        '<td><input type="number" data-key="decimals" value="' + f.decimals + '" min="0" max="10" step="1"></td>' +
+        '<td class="enum-cell"><textarea data-key="enumText" rows="2" spellcheck="false"' +
+            ' placeholder="每行一条：值=含义&#10;如 1=加热故障" title="任何类型的字段都可编辑枚举映射；填写后自动按枚举解析">' +
+            esc(PR.enumMapToText(f.enumMap)) + '</textarea></td>' +
+        '<td class="op-cell">' +
+            '<button data-act="up" title="上移">↑</button>' +
+            '<button data-act="down" title="下移">↓</button>' +
+            '<button data-act="del" class="danger" title="删除">✕</button>' +
+        '</td>' +
+      '</tr>';
+    }
+    el.protoBody.innerHTML = html;
+
+    // 回填 select 的选中值（innerHTML 生成的 select 需要显式赋值）
+    var rows = el.protoBody.querySelectorAll('tr[data-idx]');
+    Array.prototype.forEach.call(rows, function (row) {
+      var idx = parseInt(row.getAttribute('data-idx'), 10);
+      var typeSel = row.querySelector('select[data-key="type"]');
+      if (typeSel) { typeSel.value = fields[idx].type; }
+    });
+  }
+
+  /**
+   * 字段表格的输入事件处理：就地更新模型并刷新解析结果（不重绘表格）。
+   * @param {Event} ev 事件对象。
+   * @return {void}
+   */
+  function onProtoFieldChange(ev) {
+    var node = ev.target;
+    var key = node.getAttribute ? node.getAttribute('data-key') : null;
+    if (!key) { return; }
+    if (key === 'group-order') {
+      var groupRow = node.closest ? node.closest('tr[data-group-index]') : null;
+      if (!groupRow) return;
+      var groupIndex = parseInt(groupRow.getAttribute('data-group-index'), 10);
+      var activeList = state.commandLists[state.activeList];
+      if (!activeList || !activeList.groups[groupIndex]) return;
+      activeList.groups[groupIndex].order = Math.max(1, parseInt(node.value, 10) || 1);
+      persistHistory();
+      if (ev.type === 'change') {
+        activeList.groups.sort(function (a, b) { return a.order - b.order; });
+        renderCommandGroupSelector();
+        renderHistory();
+      }
+      return;
+    }
+    var row = node.closest ? node.closest('tr[data-idx]') : null;
+    if (!row) { return; }
+    var idx = parseInt(row.getAttribute('data-idx'), 10);
+    var field = state.proto.fields[idx];
+    if (!field) { return; }
+
+    if (key === 'enumText') {
+      field.enumMap = PR.parseEnumMap(node.value);
+      // 任何类型都允许填映射；一旦填了内容就自动切到枚举解析，避免「填了却没效果」
+      if (field.enumMap.length > 0 && field.type !== 'enum') {
+        field.type = 'enum';
+        var typeSel = row.querySelector('select[data-key="type"]');
+        if (typeSel) { typeSel.value = 'enum'; }
+        if (row.className.indexOf('row-enum') < 0) {
+          row.className = (row.className + ' row-enum').trim();
+        }
+        if (!state.enumAutoTipShown) {
+          state.enumAutoTipShown = true;
+          toast('该字段已自动切换为「枚举（查表）」类型', 'ok');
+        }
+      }
+    } else if (key === 'type') {
+      field.type = node.value;
+      // 类型切换影响枚举框可用性，需要重绘表格
+      renderProtoTable();
+      renderParseResult();
+      updateFieldHint();
+      return;
+    } else if (key === 'offset' || key === 'length' || key === 'decimals') {
+      var n = parseInt(node.value, 10);
+      if (!isFinite(n)) { n = key === 'length' ? 1 : (key === 'decimals' ? 0 : 1); }
+      field[key] = n;
+    } else if (key === 'scale' || key === 'bias') {
+      var f = parseFloat(node.value);
+      field[key] = isFinite(f) ? f : (key === 'scale' ? 1 : 0);
+    } else {
+      field[key] = node.value;
+    }
+    renderParseResult();
+    updateFieldHint();
+  }
+
+  /**
+   * 字段表格的操作按钮处理（上移 / 下移 / 删除）。
+   * @param {Event} ev 事件对象。
+   * @return {void}
+   */
+  function onProtoRowAction(ev) {
+    var node = ev.target;
+    var act = node.getAttribute ? node.getAttribute('data-act') : null;
+    if (!act) { return; }
+    var row = node.closest ? node.closest('tr[data-idx]') : null;
+    if (!row) { return; }
+    var idx = parseInt(row.getAttribute('data-idx'), 10);
+    var fields = state.proto.fields;
+
+    if (act === 'del') {
+      fields.splice(idx, 1);
+    } else if (act === 'up' && idx > 0) {
+      var tmpUp = fields[idx - 1];
+      fields[idx - 1] = fields[idx];
+      fields[idx] = tmpUp;
+    } else if (act === 'down' && idx < fields.length - 1) {
+      var tmpDown = fields[idx + 1];
+      fields[idx + 1] = fields[idx];
+      fields[idx] = tmpDown;
+    }
+    renderProtoTable();
+    renderParseResult();
+    updateFieldHint();
+  }
+
+  /**
+   * 新增一个字段（起始位自动接在最后一个字段之后）。
+   * @return {void}
+   */
+  function addField() {
+    var fields = state.proto.fields;
+    var nextOffset = 1;
+    if (fields.length > 0) {
+      var last = fields[fields.length - 1];
+      nextOffset = last.offset + last.length;
+    }
+    fields.push(PR.createField({ name: '字段' + (fields.length + 1), offset: nextOffset }));
+    renderProtoTable();
+    renderParseResult();
+    updateFieldHint();
+    toast('已新增字段，可直接编辑含义', 'ok');
+  }
+
+  /**
+   * 刷新字段表下方的说明文本。
+   * @return {void}
+   */
+  function updateFieldHint() {
+    var n = state.proto.fields.length;
+    if (n === 0) {
+      el.protoFieldHint.textContent = '尚未定义字段。';
+      return;
+    }
+    var merged = 0;
+    var i = 0;
+    for (i = 0; i < n; i++) {
+      if (state.proto.fields[i].length > 1) { merged += 1; }
+    }
+    el.protoFieldHint.textContent = '共 ' + n + ' 个字段' +
+      (merged > 0 ? '（其中 ' + merged + ' 个为多字节合并）' : '') +
+      ' · 起始位按「第 1 个字节 = ' + state.proto.base + '」计算' +
+      ' · 大端示例：00 32 → 50';
+  }
+
+  /* ================================================================ *
+   * 协议解析：结果渲染
+   * ================================================================ */
+
+  /**
+   * 渲染当前目标帧的解析结果。
+   * @return {void}
+   */
+  function renderParseResult() {
+    if (!PR) { return; }
+    var fields = state.proto.fields;
+
+    if (fields.length === 0) {
+      el.parseResult.innerHTML = '<div class="placeholder">尚未定义字段。点击「+ 新增字段」或「载入示例协议」开始。</div>';
+      el.parseTargetHint.textContent = '目标：—';
+      return;
+    }
+
+    var frame = targetFrame();
+    if (!frame) {
+      el.parseResult.innerHTML = '<div class="placeholder">暂无接收帧。可在发送区构造数据后点击「发送」（离线模式会记入日志），或打开串口接收数据。</div>';
+      el.parseTargetHint.textContent = '目标：—';
+      return;
+    }
+
+    // 帧头过滤：开启后只解析以配置帧头开头的帧
+    var headerHex = state.proto.header || '';
+    var headerBytes = PR.parseHex(headerHex);
+    var filterOn = el.chkHeaderFilter.checked && headerBytes.length > 0;
+    var matched = !filterOn || PR.matchesHeader(frame.bytes, headerHex);
+
+    el.parseTargetHint.textContent = '目标：#' + frame.id + '（' + frame.bytes.length + ' 字节）' +
+      (state.selectedFrameId === frame.id ? ' · 已选中' : ' · 最近帧') +
+      (matched ? '' : ' · 帧头不匹配');
+
+    var warnHtml = '';
+    var showFrame = frame;
+
+    if (!matched) {
+      var lead = frame.bytes.length > headerBytes.length
+        ? frame.bytes.subarray(0, headerBytes.length)
+        : frame.bytes;
+
+      // 向前回溯，找最近一条帧头匹配的帧：继续显示它上一次成功解析的结果，
+      // 避免解析区被「不匹配」提示刷成空白，来回对比时看不到数据。
+      var curIdx = state.frames.indexOf(frame);
+      var prev = null;
+      var k = 0;
+      for (k = curIdx - 1; k >= 0; k--) {
+        if (PR.matchesHeader(state.frames[k].bytes, headerHex)) {
+          prev = state.frames[k];
+          break;
+        }
+      }
+
+      if (!prev) {
+        el.parseResult.innerHTML =
+          '<div class="parse-warn">⚠ 当前帧 #' + frame.id + ' 帧头不匹配，已跳过解析。' +
+          '此前还没有成功解析过的帧。</div>' +
+          '<div class="parse-head">' +
+          '期望帧头：<b>' + esc(CS.bytesToHex(headerBytes)) + '</b><br>' +
+          '实际开头：<b>' + esc(CS.bytesToHex(lead)) + '</b><br>' +
+          '完整帧　：' + esc(CS.bytesToHex(frame.bytes)) +
+          '</div>';
+        return;
+      }
+
+      showFrame = prev;
+      warnHtml =
+        '<div class="parse-warn">' +
+        '⚠ 当前帧 #' + frame.id + ' 帧头不匹配（期望 <b>' + esc(CS.bytesToHex(headerBytes)) +
+        '</b>，实际 <b>' + esc(CS.bytesToHex(lead)) + '</b>），已跳过解析。<br>' +
+        '以下继续显示最近一次成功解析的帧 #' + prev.id + '（' + prev.bytes.length + ' 字节）。' +
+        '</div>';
+    }
+
+    var result = PR.parseFrame(showFrame.bytes, state.proto);
+    var html = warnHtml +
+      '<div class="parse-head">' + esc(CS.bytesToHex(showFrame.bytes)) + '</div>';
+    html += '<table class="presult"><thead><tr>' +
+            '<th>字节位</th><th>字段名称</th><th>原始 HEX</th><th>解析值</th><th>含义</th>' +
+            '</tr></thead><tbody>';
+
+    var i = 0;
+    for (i = 0; i < result.fields.length; i++) {
+      var item = result.fields[i];
+      var pos = item.from === item.to ? String(item.from) : (item.from + '-' + item.to);
+      var mean = item.meaning || '';
+      var meanCls = '';
+      if (item.type === 'enum' && mean) {
+        if (mean.indexOf('未定义') === 0) { meanCls = 'unknown'; }
+        else if (item.raw !== 0) { meanCls = 'alarm'; }
+        else { meanCls = 'normal'; }
+      }
+      var valueText = item.text || '—';
+      html += '<tr' + (item.error ? ' class="err"' : '') + '>' +
+        '<td class="pos">' + esc(pos) + '</td>' +
+        '<td class="name">' + esc(item.name) + '</td>' +
+        '<td class="hex">' + esc(item.rawHex || '—') + '</td>' +
+        '<td class="val">' + esc(valueText) + '</td>' +
+        '<td class="mean ' + meanCls + '">' +
+          (item.error ? '<span class="err-tip">' + esc(item.error) + '</span>' : esc(mean)) +
+        '</td>' +
+      '</tr>';
+    }
+    html += '</tbody></table>';
+
+    if (result.errors.length > 0) {
+      html += '<div class="small" style="color:#cc241d;margin-top:6px;">⚠ ' +
+              esc(result.errors.join('；')) + '</div>';
+    }
+    el.parseResult.innerHTML = html;
+  }
+
+  /**
+   * 判断当前是否启用「按协议切帧」。
+   * @return {boolean} 启用返回 true。
+   */
+  function protoChunkEnabled() {
+    if (!PR || !state.proto || !el.chkProtoChunk.checked) { return false; }
+    var header = PR.parseHex(state.proto.header);
+    return header.length > 0 || state.proto.frameLength > 0;
+  }
+
+  /**
+   * 拼接两个字节序列。
+   * @param {Uint8Array|null} a 前段，可为 null。
+   * @param {Uint8Array} b 后段。
+   * @return {Uint8Array} 拼接结果。
+   */
+  function concatBytes(a, b) {
+    if (!a || a.length === 0) { return new Uint8Array(b); }
+    var out = new Uint8Array(a.length + b.length);
+    out.set(a, 0);
+    out.set(b, a.length);
+    return out;
+  }
+
+  /* ================================================================ *
+   * 协议解析：导入导出
+   * ================================================================ */
+
+  /**
+   * 把当前协议导出为 JSON 文件。
+   * @return {void}
+   */
+  function exportProto() {
+    var text = JSON.stringify(state.proto, null, 2);
+    var fileName = 'protocol-' + fmtFileStamp(Date.now()) + '.json';
+    saveFileAs(fileName, text, 'application/json;charset=utf-8', '协议已导出');
+  }
+
+  /**
+   * 从 JSON 文本导入协议。
+   * @param {string} text JSON 文本。
+   * @return {void}
+   */
+  function importProto(text) {
+    var obj = null;
+    try {
+      obj = JSON.parse(text);
+    } catch (e) {
+      toast('导入失败：不是合法的 JSON', 'err');
+      return;
+    }
+    if (!obj || typeof obj !== 'object' || !Array.isArray(obj.fields)) {
+      toast('导入失败：缺少 fields 字段数组', 'err');
+      return;
+    }
+    state.proto = PR.normalize(obj);
+    syncProtoHeaderUi();
+    renderProtoTable();
+    renderParseResult();
+    updateFieldHint();
+    toast('已导入 ' + state.proto.fields.length + ' 个字段', 'ok');
+  }
+
+  /* ================================================================ *
+   * 事件绑定
+   * ================================================================ */
+
+  /**
+   * 绑定所有 DOM 事件。
+   * @return {void}
+   */
+  function bindEvents() {
+    // 连接区
+    el.btnSelectPort.addEventListener('click', function () { selectPort(); });
+    el.btnOpen.addEventListener('click', function () { openPort(); });
+    el.btnClose.addEventListener('click', function () { closePort(); });
+    el.selBaud.addEventListener('change', function () {
+      var isCustom = el.selBaud.value === 'custom';
+      el.customBaudField.style.display = isCustom ? '' : 'none';
+      updateParamsHint();
+    });
+    [el.selBaud, el.selDataBits, el.selStopBits, el.selParity, el.selFlow].forEach(function (node) {
+      node.addEventListener('change', updateParamsHint);
+    });
+    el.txtCustomBaud.addEventListener('input', updateParamsHint);
+
+    // 发送区
+    var modeNodes = document.getElementsByName('txMode');
+    Array.prototype.forEach.call(modeNodes, function (node) {
+      node.addEventListener('change', function () {
+        var isAscii = txMode() === 'ascii';
+        el.wrapAddCrLf.style.display = isAscii ? '' : 'none';
+        el.txInputLabel.textContent = isAscii
+          ? '发送数据（ASCII 文本，支持 \\r \\n \\t \\xHH 转义）'
+          : '发送数据（HEX，支持空格 / 逗号 / 0x 前缀分隔）';
+        updatePreview();
+      });
+    });
+    el.txInput.addEventListener('input', updatePreview);
+    el.chkAddCrLf.addEventListener('change', updatePreview);
+    el.selAlgo.addEventListener('change', function () {
+      var spec = CS.getSpec(currentAlgo());
+      el.selEndian.disabled = spec.size <= 1;
+      updatePreview();
+    });
+    el.selEndian.addEventListener('change', updatePreview);
+    el.chkAutoAppend.addEventListener('change', updatePreview);
+
+    el.btnSend.addEventListener('click', function () {
+      if (state.timer !== null) {
+        stopPeriodic();
+        toast('定时发送已停止', 'warn');
+        return;
+      }
+      if (el.chkPeriodic.checked) {
+        startPeriodic();
+        return;
+      }
+      sendOnce(false);
+    });
+    el.chkPeriodic.addEventListener('change', function () {
+      if (!el.chkPeriodic.checked && state.timer !== null) {
+        stopPeriodic();
+        toast('定时发送已停止', 'warn');
+      }
+    });
+
+    // 指令列表
+    el.presetBody.addEventListener('input', onPresetInput);
+    el.presetBody.addEventListener('change', onPresetInput);
+    el.presetBody.addEventListener('click', onPresetAction);
+    el.presetBody.addEventListener('keydown', function (ev) {
+      // 在指令行内按 Enter 直接发送该行
+      if (ev.key === 'Enter') {
+        var row = ev.target.closest ? ev.target.closest('tr[data-idx]') : null;
+        if (row) {
+          ev.preventDefault();
+          sendPreset(parseInt(row.getAttribute('data-idx'), 10));
+        }
+      }
+    });
+    el.selCommandList.addEventListener('change', function () {
+      if (state.presetPeriodicRunning) stopPresetPeriodic(false);
+      state.activeList = parseInt(el.selCommandList.value, 10) || 0;
+      syncActiveHistory(); persistHistory(); renderCommandGroupSelector(); renderHistory();
+    });
+    el.btnAddCommandGroup.addEventListener('click', addCommandGroup);
+    el.btnRenameCommandGroup.addEventListener('click', renameCommandGroup);
+    el.btnDeleteCommandGroup.addEventListener('click', deleteCommandGroup);
+    el.btnAddCommandList.addEventListener('click', addCommandList);
+    el.btnRenameCommandList.addEventListener('click', renameCommandList);
+    el.btnDeleteCommandList.addEventListener('click', deleteCommandList);
+    el.btnAddPreset.addEventListener('click', addPreset);
+    el.btnCommandDataCancel.addEventListener('click', closeCommandDataDialog);
+    el.btnCommandDataOk.addEventListener('click', saveCommandDataDialog);
+    el.commandDataDialog.addEventListener('click', function (ev) {
+      if (ev.target === el.commandDataDialog) closeCommandDataDialog();
+    });
+    el.commandDataDialogText.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') { ev.preventDefault(); closeCommandDataDialog(); }
+      if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') { ev.preventDefault(); saveCommandDataDialog(); }
+    });
+    el.btnPresetPeriodic.addEventListener('click', function () { state.presetPeriodicRunning ? stopPresetPeriodic(true) : startPresetPeriodic(); });
+    el.chkPresetPeriodic.addEventListener('change', function () { if (el.chkPresetPeriodic.checked) startPresetPeriodic(); else stopPresetPeriodic(true); });
+    el.btnClearHistory.addEventListener('click', function () {
+      if (state.history.length === 0) {
+        toast('指令列表已经是空的', 'warn');
+        return;
+      }
+      state.history = [];
+      persistHistory();
+      renderHistory();
+      toast('指令列表已清空', 'ok');
+    });
+    el.btnExportCommands.addEventListener('click', exportCommands);
+    el.btnImportCommands.addEventListener('click', function () {
+      el.fileCommands.click();
+    });
+    el.btnExportAllCommands.addEventListener('click', exportAllCommands);
+    el.btnImportAllCommands.addEventListener('click', function () {
+      el.fileAllCommands.click();
+    });
+    el.fileCommands.addEventListener('change', function () {
+      var file = el.fileCommands.files && el.fileCommands.files[0];
+      if (!file) { return; }
+      var reader = new FileReader();
+      reader.onload = function () {
+        importCommands(String(reader.result));
+      };
+      reader.onerror = function () {
+        toast('读取文件失败', 'err');
+      };
+      reader.readAsText(file, 'utf-8');
+      // 清空值，允许重复选择同一个文件
+      el.fileCommands.value = '';
+    });
+
+    el.fileAllCommands.addEventListener('change', function () {
+      var file = el.fileAllCommands.files && el.fileAllCommands.files[0];
+      if (!file) { return; }
+      var reader = new FileReader();
+      reader.onload = function () {
+        importAllCommands(String(reader.result));
+      };
+      reader.onerror = function () {
+        toast('读取文件失败', 'err');
+      };
+      reader.readAsText(file, 'utf-8');
+      el.fileAllCommands.value = '';
+    });
+
+    // 接收区
+    var rxModeNodes = document.getElementsByName('rxMode');
+    Array.prototype.forEach.call(rxModeNodes, function (node) {
+      node.addEventListener('change', rebuildRxDom);
+    });
+    el.chkTimestamp.addEventListener('change', rebuildRxDom);
+    el.chkAutoScroll.addEventListener('change', function () {
+      if (el.chkAutoScroll.checked) {
+        el.rxView.scrollTop = el.rxView.scrollHeight;
+      }
+    });
+    el.chkPause.addEventListener('change', function () {
+      el.rxHint.textContent = el.chkPause.checked ? '显示已暂停（数据仍在接收）' : '';
+      if (!el.chkPause.checked) {
+        // 取消暂停时整体重绘，把暂停期间收到但未渲染的数据补显示出来
+        rebuildRxDom();
+      }
+    });
+
+    el.btnClearRx.addEventListener('click', function () {
+      discardPendingRxDisplay();
+      state.entries = [];
+      state.rxBytes = 0;
+      state.txBytes = 0;
+      rebuildRxDom();
+      updateCounters();
+      toast('接收区已清空', 'ok');
+    });
+    el.btnExportTxt.addEventListener('click', function () { exportLog('txt'); });
+    el.btnExportLog.addEventListener('click', function () { exportLog('log'); });
+
+    // 帧列表与校验
+    el.frameList.addEventListener('click', function (ev) {
+      var row = ev.target.closest ? ev.target.closest('.frame-row') : null;
+      if (!row) { return; }
+      var id = parseInt(row.getAttribute('data-frame-id'), 10);
+      state.selectedFrameId = id;
+      renderFrameList();
+      var i = 0;
+      for (i = 0; i < state.frames.length; i++) {
+        if (state.frames[i].id === id) {
+          verifyFrame(state.frames[i], true);
+          renderParseResult();
+          break;
+        }
+      }
+    });
+    el.btnVerify.addEventListener('click', function () {
+      var frame = targetFrame();
+      if (!frame) {
+        toast('暂无接收帧可校验', 'warn');
+        return;
+      }
+      state.selectedFrameId = frame.id;
+      renderFrameList();
+      verifyFrame(frame, true);
+      renderParseResult();
+    });
+    el.chkAutoVerify.addEventListener('change', function () {
+      if (el.chkAutoVerify.checked && state.frames.length > 0) {
+        verifyFrame(state.frames[state.frames.length - 1], false);
+      }
+    });
+
+    // 协议解析区
+    // 头部信息：输入即生效
+    [el.txtProtoName, el.txtProtoHeader, el.txtProtoLen].forEach(function (node) {
+      node.addEventListener('input', function () {
+        readProtoHeaderUi();
+        // 帧头变了会影响解析过滤与帧列表标灰
+        renderFrameList();
+        renderParseResult();
+        updateFieldHint();
+      });
+    });
+    el.selProtoBase.addEventListener('change', function () {
+      readProtoHeaderUi();
+      renderParseResult();
+      updateFieldHint();
+    });
+    el.chkProtoChunk.addEventListener('change', function () {
+      state.rxBuffer = null;
+      if (el.chkProtoChunk.checked && !protoChunkEnabled()) {
+        toast('请先在「帧头 HEX」或「固定帧长」中配置至少一项', 'warn');
+      }
+    });
+    el.chkHeaderFilter.addEventListener('change', function () {
+      // 切换过滤会改变帧列表的标灰状态与解析结果，两处都要刷新
+      renderFrameList();
+      renderParseResult();
+    });
+
+    // 字段表格：输入就地更新，按钮走动作分发
+    el.protoBody.addEventListener('input', onProtoFieldChange);
+    el.protoBody.addEventListener('change', onProtoFieldChange);
+    el.protoBody.addEventListener('click', onProtoRowAction);
+
+    el.btnAddField.addEventListener('click', addField);
+    el.btnLoadSample.addEventListener('click', function () {
+      state.proto = PR.sampleProtocol();
+      syncProtoHeaderUi();
+      renderProtoTable();
+      renderParseResult();
+      updateFieldHint();
+      toast('已载入示例协议，字段含义可任意编辑', 'ok');
+    });
+    el.btnClearFields.addEventListener('click', function () {
+      state.proto.fields = [];
+      renderProtoTable();
+      renderParseResult();
+      updateFieldHint();
+      toast('字段已清空', 'warn');
+    });
+    el.btnSaveProto.addEventListener('click', function () {
+      readProtoHeaderUi();
+      persistProto(false);
+    });
+    el.btnResetProto.addEventListener('click', function () {
+      state.proto = PR.normalize({ name: '自定义协议', base: 1, header: '', frameLength: 0, fields: [] });
+      syncProtoHeaderUi();
+      renderProtoTable();
+      renderParseResult();
+      updateFieldHint();
+      persistProto(true);
+      toast('已恢复为空协议', 'warn');
+    });
+    el.btnExportProto.addEventListener('click', exportProto);
+    el.btnImportProto.addEventListener('click', function () {
+      el.fileProto.click();
+    });
+    el.fileProto.addEventListener('change', function () {
+      var file = el.fileProto.files && el.fileProto.files[0];
+      if (!file) { return; }
+      var reader = new FileReader();
+      reader.onload = function () {
+        importProto(String(reader.result));
+      };
+      reader.onerror = function () {
+        toast('读取文件失败', 'err');
+      };
+      reader.readAsText(file, 'utf-8');
+      // 允许重复选择同一个文件
+      el.fileProto.value = '';
+    });
+
+    el.chkAutoParse.addEventListener('change', function () {
+      if (el.chkAutoParse.checked) { renderParseResult(); }
+    });
+    el.btnParseNow.addEventListener('click', function () {
+      renderParseResult();
+      var frame = targetFrame();
+      if (!frame) {
+        toast('暂无接收帧可解析', 'warn');
+      }
+    });
+
+    // 页面刷新/关闭时不要主动调用 port.close()。
+    // Web Serial 的授权会保留；下一次页面加载时通过 getPorts() 自动恢复连接。
+    window.addEventListener('beforeunload', function () {
+      if (state.port && state.reading) {
+        saveSerialState(true);
+      }
+    });
+
+    // 快捷键：Ctrl + Enter 发送
+    el.txInput.addEventListener('keydown', function (ev) {
+      if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
+        ev.preventDefault();
+        if (state.timer !== null) {
+          stopPeriodic();
+          return;
+        }
+        if (el.chkPeriodic.checked) {
+          startPeriodic();
+        } else {
+          sendOnce(false);
+        }
+      }
+    });
+  }
+
+  /**
+   * 刷新参数提示文本。
+   * @return {void}
+   */
+  function updateParamsHint() {
+    // 只有串口真正打开后才显示参数；显示的是当前连接实际使用的参数，
+    // 而不是用户连接后修改下拉框得到的未生效参数。
+    if (state.reading && state.connectedOptions) {
+      el.portParamsHint.textContent = '当前参数：' + describeOptions(state.connectedOptions);
+      el.portParamsHint.style.display = '';
+    } else {
+      el.portParamsHint.textContent = '';
+      el.portParamsHint.style.display = 'none';
+    }
+  }
+
+  /* ================================================================ *
+   * 初始化
+   * ================================================================ */
+
+  /**
+   * 填充校验算法下拉框。
+   * @return {void}
+   */
+  function initAlgoSelect() {
+    var list = CS.list();
+    var html = '';
+    var i = 0;
+    for (i = 0; i < list.length; i++) {
+      var selected = list[i].id === 'crc16-modbus' ? ' selected' : '';
+      html += '<option value="' + esc(list[i].id) + '"' + selected + '>' +
+              esc(list[i].label) + '</option>';
+    }
+    el.selAlgo.innerHTML = html;
+    el.selAlgo.value = 'crc16-modbus';
+    el.selEndian.value = 'auto';
+    el.selEndian.disabled = false;
+  }
+
+  /**
+   * 应用初始化入口。
+   * @return {void}
+   */
+  var rttSocket = null;
+
+  function isSerialSupported() { return true; }
+  function loadSerialState() { /* RTT endpoint settings are read from the RTT panel. */ }
+  function saveSerialState() { /* No Web Serial state is used in RTT mode. */ }
+  async function restoreSerialConnection() { /* Explicit connection only. */ }
+
+  function selectPort() {
+    var panel = $('rttSettings');
+    panel.style.display = panel.style.display === 'none' ? 'grid' : 'none';
+    $('btnSelectPort').textContent = panel.style.display === 'none' ? '显示参数' : '隐藏参数';
+  }
+
+  function setRttUiConnected(connected, message) {
+    setPortStatus(connected, message);
+    el.btnOpen.disabled = connected;
+    el.btnClose.disabled = !connected;
+    el.btnSelectPort.disabled = connected;
+    el.portInfo.textContent = connected
+      ? ('已连接 · ' + $('rttHost').value.trim() + ':' + $('rttPort').value)
+      : ('J-Link RTT Telnet · ' + $('rttHost').value.trim() + ':' + $('rttPort').value);
+    el.portParamsHint.textContent = 'WebSocket：127.0.0.1:8765 · RTT TCP：' +
+      $('rttHost').value.trim() + ':' + $('rttPort').value +
+      ' · Channel ' + $('rttChannel').value;
+  }
+
+  function bytesToBase64(bytes) {
+    var binary = '';
+    for (var i = 0; i < bytes.length; i += 0x8000) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + 0x8000, bytes.length)));
+    }
+    return btoa(binary);
+  }
+
+  async function openPort() {
+    if (rttSocket && (rttSocket.readyState === WebSocket.OPEN || rttSocket.readyState === WebSocket.CONNECTING)) {
+      toast('RTT 桥接服务正在连接或已经连接', 'warn');
+      return;
+    }
+
+    var host = $('rttHost').value.trim() || '127.0.0.1';
+    var port = Number($('rttPort').value);
+    var channel = Number($('rttChannel').value);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      toast('RTT TCP 端口无效', 'err');
+      return;
+    }
+    if (channel !== 0) {
+      toast('当前 Python 桥接服务仅支持 RTT Channel 0', 'err');
+      return;
+    }
+
+    setPortStatus(false, '正在连接桥接服务…');
+    el.btnOpen.disabled = true;
+    pushEntry('SYS', '连接本地 RTT WebSocket 桥接服务 ws://127.0.0.1:8765');
+
+    try {
+      rttSocket = new WebSocket('ws://127.0.0.1:8765');
+      rttSocket.onopen = function () {
+        rttSocket.send(JSON.stringify({ type: 'connect', host: host, port: port, channel: channel }));
+      };
+      rttSocket.onmessage = function (event) {
+        var msg;
+        try { msg = JSON.parse(event.data); }
+        catch (e) { pushEntry('SYS', '收到无效的桥接消息'); return; }
+
+        if (msg.type === 'status') {
+          if (msg.state === 'connected') {
+            state.port = {
+              writable: {
+                getWriter: function () {
+                  return {
+                    write: async function (frame) {
+                      if (!rttSocket || rttSocket.readyState !== WebSocket.OPEN) {
+                        throw new Error('RTT WebSocket 已断开');
+                      }
+                      rttSocket.send(JSON.stringify({
+                        type: 'tx',
+                        encoding: 'base64',
+                        data: bytesToBase64(frame)
+                      }));
+                    },
+                    close: async function () {}
+                  };
+                }
+              }
+            };
+            state.reading = true;
+            setRttUiConnected(true, 'RTT 已连接');
+            pushEntry('SYS', '已连接 ' + host + ':' + port + ' · RTT Channel ' + channel);
+            toast('RTT 已连接', 'ok');
+          } else {
+            state.port = null;
+            state.writer = null;
+            state.reading = false;
+            setRttUiConnected(false, msg.message || 'RTT 连接失败');
+            pushEntry('SYS', msg.message || 'RTT 连接失败');
+            toast(msg.message || 'RTT 连接失败', 'err');
+          }
+        } else if (msg.type === 'rx') {
+          var binary = atob(msg.data || '');
+          var bytes = new Uint8Array(binary.length);
+          for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+          if (bytes.length) handleRxData(bytes);
+        } else if (msg.type === 'error') {
+          pushEntry('SYS', 'RTT 错误：' + msg.message);
+          toast(msg.message, 'err');
+        }
+      };
+      rttSocket.onerror = function () {
+        pushEntry('SYS', '无法连接本地桥接服务。请先启动 Python server.py');
+        state.port = null;
+        state.writer = null;
+        state.reading = false;
+        setRttUiConnected(false, '桥接服务不可用');
+        el.btnOpen.disabled = false;
+      };
+      rttSocket.onclose = function () {
+        var wasConnected = !!state.port;
+        state.port = null;
+        state.writer = null;
+        state.reading = false;
+        stopPeriodic();
+        if (state.presetPeriodicRunning) stopPresetPeriodic(false);
+        setRttUiConnected(false, '未连接');
+        if (wasConnected) pushEntry('SYS', 'RTT WebSocket 已关闭');
+      };
+    } catch (err) {
+      state.port = null;
+      setRttUiConnected(false, '连接失败');
+      el.btnOpen.disabled = false;
+      toast('连接失败：' + (err && err.message ? err.message : String(err)), 'err');
+    }
+  }
+
+  async function startReadLoop() {
+    /* RX is delivered by WebSocket messages and passed to handleRxData(). */
+  }
+
+  async function cleanupPort() {
+    state.reading = false;
+    stopPeriodic();
+    if (state.presetPeriodicRunning) stopPresetPeriodic(false);
+    state.writer = null;
+    state.port = null;
+    if (rttSocket) {
+      var socket = rttSocket;
+      rttSocket = null;
+      try { socket.close(); } catch (e) {}
+    }
+    setRttUiConnected(false, '未连接');
+    updateCounters();
+  }
+
+  async function closePort() {
+    await cleanupPort();
+    pushEntry('SYS', 'RTT 已断开');
+    toast('RTT 已断开', 'ok');
+  }
+
+  /**
+   * 应用初始化入口。
+   * @return {void}
+   */
+
+  function init() {
+    // 先绑定页面事件并初始化指令列表。指令列表只使用自身的数据结构，
+    // 不依赖 checksum.js / protocol.js，模块缺失时也必须保持可操作。
+    bindEvents();
+    ['rttHost', 'rttPort', 'rttChannel'].forEach(function (id) { $(id).addEventListener('change', function () { if (!state.port) setRttUiConnected(false, '未连接'); }); });
+    loadHistory();
+
+    // 校验模块为发送预览、校验算法等功能提供支持；缺失时只跳过相关初始化。
+    if (CS) {
+      var selfTest = CS.selfTest();
+      var failed = selfTest.filter(function (r) { return !r.pass; });
+      if (failed.length > 0) {
+        toast('校验算法自检失败：' + failed.map(function (r) { return r.label; }).join(', '), 'err', 8000);
+      }
+      initAlgoSelect();
+    } else {
+      el.supportText.textContent = 'checksum.js 加载失败';
+      el.supportBadge.className = 'badge is-err';
+      toast('checksum.js 未加载，指令列表仍可使用；校验和发送预览功能不可用', 'err', 8000);
+    }
+
+    // 协议模块缺失不应影响指令列表、串口接收显示等独立功能。
+    if (PR) {
+      var protoTest = PR.selfTest();
+      var protoFailed = protoTest.filter(function (r) { return !r.pass; });
+      if (protoFailed.length > 0) {
+        toast('协议解析自检失败：' + protoFailed.map(function (r) { return r.name; }).join(', '), 'err', 8000);
+      }
+      loadProto();
+    } else {
+      if (CS) {
+        el.supportText.textContent = 'protocol.js 加载失败';
+        el.supportBadge.className = 'badge is-err';
+      }
+      toast('protocol.js 未加载，指令列表仍可使用；协议解析功能不可用', 'err', 8000);
+    }
+
+    loadSerialState();
+
+    var supported = isSerialSupported();
+    if (supported) {
+      el.supportText.textContent = 'RTT WebSocket 桥接';
+      el.supportBadge.className = 'badge is-ok';
+      el.unsupportedBanner.className = 'banner';
+    } else {
+      el.supportText.textContent = 'RTT 桥接不可用';
+      el.supportBadge.className = 'badge is-err';
+      el.unsupportedBanner.className = 'banner show';
+      el.btnSelectPort.disabled = true;
+      el.btnOpen.disabled = true;
+    }
+
+    // 缺少 window.serial 但页面非安全上下文时额外提示
+    if (!supported && typeof navigator !== 'undefined' && window.isSecureContext === false) {
+      el.unsupportedBanner.className = 'banner show';
+    }
+
+    updateParamsHint();
+    setRttUiConnected(false, '未连接');
+    if (CS) updatePreview();
+    updateCounters();
+    if (CS && PR) renderFrameList();
+
+    if (supported) {
+      // 只有浏览器已经授予当前页面串口权限时才能静默恢复；
+      // 不会再次弹出“选择串口”权限对话框。
+      restoreSerialConnection();
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+}());
+</script>
+<script>
+(function () {
+  var tabs = document.querySelectorAll('.tool-tab[data-tab]');
+  var panes = document.querySelectorAll('.tool-tab-pane[data-pane]');
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var key = tab.getAttribute('data-tab');
+      tabs.forEach(function (item) {
+        var active = item === tab;
+        item.classList.toggle('active', active);
+        item.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      panes.forEach(function (pane) {
+        pane.classList.toggle('active', pane.getAttribute('data-pane') === key);
+      });
+    });
+  });
+})();
+</script><script>(function () {
+  var original = document.getElementById('rxDataPanel');
+  var mirror = document.getElementById('mirror-rxDataPanel');
+  if (!original || !mirror) return;
+  var originalCard = original.closest('.card');
+  var mirrorCard = mirror.closest('.rx-mirror-card');
+  if (!originalCard || !mirrorCard) return;
+
+  function syncView() {
+    var source = document.getElementById('rxView');
+    var target = document.getElementById('mirror-rxView');
+    if (source && target) {
+      target.innerHTML = source.innerHTML;
+      target.scrollTop = target.scrollHeight;
+    }
+    [['rxCount','mirror-rxCount'],['txCount','mirror-txCount'],['frameCount','mirror-frameCount'],['rxHint','mirror-rxHint']].forEach(function (pair) {
+      var a = document.getElementById(pair[0]);
+      var b = document.getElementById(pair[1]);
+      if (a && b) b.textContent = a.textContent;
+    });
+    ['chkTimestamp','chkAutoScroll','chkPause'].forEach(function (id) {
+      var a = document.getElementById(id);
+      var b = document.getElementById('mirror-' + id);
+      if (a && b) b.checked = a.checked;
+    });
+    var radios = document.querySelectorAll('input[name="rxMode"]');
+    var mirrorRadios = document.querySelectorAll('input[name="mirror-rxMode"]');
+    radios.forEach(function (a) {
+      mirrorRadios.forEach(function (b) { if (a.value === b.value) b.checked = a.checked; });
+    });
+  }
+
+  ['chkTimestamp','chkAutoScroll','chkPause'].forEach(function (id) {
+    var b = document.getElementById('mirror-' + id);
+    var a = document.getElementById(id);
+    if (a && b) b.addEventListener('change', function () {
+      a.checked = b.checked;
+      a.dispatchEvent(new Event('change', { bubbles:true }));
+      syncView();
+    });
+  });
+  document.querySelectorAll('input[name="mirror-rxMode"]').forEach(function (b) {
+    b.addEventListener('change', function () {
+      var a = document.querySelector('input[name="rxMode"][value="' + b.value + '"]');
+      if (a) { a.checked = true; a.dispatchEvent(new Event('change', { bubbles:true })); }
+      syncView();
+    });
+  });
+  [['btnClearRx','mirror-btnClearRx'],['btnExportTxt','mirror-btnExportTxt'],['btnExportLog','mirror-btnExportLog']].forEach(function (pair) {
+    var a = document.getElementById(pair[0]);
+    var b = document.getElementById(pair[1]);
+    if (a && b) b.addEventListener('click', function () { a.click(); });
+  });
+  var view = document.getElementById('rxView');
+  if (view && window.MutationObserver) {
+    new MutationObserver(syncView).observe(view, { childList:true, subtree:true, characterData:true });
+  }
+  var counterRoot = originalCard;
+  if (counterRoot && window.MutationObserver) {
+    new MutationObserver(syncView).observe(counterRoot, { childList:true, subtree:true, characterData:true, attributes:true });
+  }
+  syncView();
+})();</script></body>
+</html>
