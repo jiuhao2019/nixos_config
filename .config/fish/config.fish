@@ -139,3 +139,18 @@ function y
 
     rm -f -- "$tmp"
 end
+
+# 总是解压到同名文件夹
+function unzip
+    set zipfile $argv[1]
+
+    if test -z "$zipfile"
+        echo "Usage: unzip <file.zip>"
+        return 1
+    end
+
+    set dirname (string replace -r '\.zip$' '' -- $zipfile)
+
+    mkdir -p "$dirname"
+    command unzip "$zipfile" -d "$dirname"
+end
