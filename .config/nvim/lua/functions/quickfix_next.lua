@@ -10,6 +10,8 @@ local M = {}
 local quickfix_keys_bound = false
 
 local function bind_quickfix_keys()
+	print("BIND QF KEYS")
+	print(debug.traceback())
 	if not quickfix_keys_bound then
 		vim.keymap.set("n", "<C-n>", "<cmd>cnext<CR>", { noremap = true, silent = true })
 		vim.keymap.set("n", "<C-p>", "<cmd>cprev<CR>", { noremap = true, silent = true })
@@ -18,6 +20,8 @@ local function bind_quickfix_keys()
 end
 
 local function unbind_quickfix_keys()
+	print("UNBIND QF KEYS")
+	print(debug.traceback())
 	if quickfix_keys_bound then
 		vim.keymap.del("n", "<C-n>")
 		vim.keymap.del("n", "<C-p>")
