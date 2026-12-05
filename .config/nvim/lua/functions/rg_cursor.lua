@@ -47,6 +47,13 @@ local function search_cursor_word_with_rg(file_globs, title)
 	})
 
 	vim.cmd("copen")
+
+	print("current win:", vim.api.nvim_get_current_win())
+	print("current buf:", vim.api.nvim_get_current_buf())
+	print("buftype:", vim.bo.buftype)
+	print("C-n mapping:", vim.fn.maparg("<C-n>", "n"))
+	print("bound:", quickfix_keys_bound)
+
 	-- vim.cmd("set hlsearch")
 	vim.fn.setreg("/", word)
 end
