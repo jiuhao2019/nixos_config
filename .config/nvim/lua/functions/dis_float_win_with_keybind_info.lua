@@ -18,6 +18,7 @@ local function ShowFloat(opts_override)
 		"leader s       subsititute-buffer",
 		"leader S       subsititute-global",
 		"leader j       hop-multi-window",
+		"leader m       打开浏览器显示mermaid流程图预览",
 		"leader cl      clear log",
 		"<F3>           tagbar",
 		"<F4>           MiniFiles",
