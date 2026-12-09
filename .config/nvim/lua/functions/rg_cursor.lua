@@ -1,5 +1,4 @@
 local M = {}
-
 local function search_cursor_word_with_rg(file_globs, title)
 	local word = vim.fn.expand("<cword>")
 	if word == "" then
@@ -7,32 +6,37 @@ local function search_cursor_word_with_rg(file_globs, title)
 		return
 	end
 
-	vim.fn.setqflist({})
-
-	local command = "rg --vimgrep --smart-case --trim"
+	local glob_args = ""
 	for _, glob in ipairs(file_globs) do
-		command = command .. " -g " .. vim.fn.shellescape(glob)
+		glob_args = glob_args .. " -g " .. vim.fn.shellescape(glob)
 	end
-	command = command .. " " .. vim.fn.shellescape(word)
+
+	local command = string.format("rg --json --smart-case%s %s", glob_args, vim.fn.shellescape(word))
 
 	local result = vim.fn.systemlist(command)
 
-	if vim.v.shell_error ~= 0 then
+	if vim.v.shell_error ~= 0 and #result == 0 then
 		print("rg returned non-zero exit code")
 		return
 	end
 
 	local items = {}
+
 	for _, line in ipairs(result) do
-		line = string.gsub(line, "\r$", "") -- ✅ 就是这里，去掉 ^M
-		local _, _, filename, lnum, col, text = string.find(line, "([^:]+):([^:]+):([^:]+):(.*)")
-		if filename and lnum and col and text then
-			table.insert(items, {
-				filename = filename,
-				lnum = tonumber(lnum),
-				col = tonumber(col),
-				text = text,
-			})
+		local ok, data = pcall(vim.json.decode, line)
+
+		if ok and data.type == "match" then
+			local match = data.data
+			local submatch = match.submatches[1]
+
+			if submatch then
+				table.insert(items, {
+					filename = match.path.text,
+					lnum = match.line_number,
+					col = submatch.start + 1,
+					text = match.lines.text:gsub("\r?\n$", ""),
+				})
+			end
 		end
 	end
 
@@ -42,15 +46,14 @@ local function search_cursor_word_with_rg(file_globs, title)
 	end
 
 	vim.fn.setqflist({}, "r", {
-		title = title,
+		title = title or "Search Results",
 		items = items,
 	})
 
 	vim.cmd("copen")
-
-	-- vim.cmd("set hlsearch")
 	vim.fn.setreg("/", word)
 end
+
 
 function M.search_cursorword_c()
 	search_cursor_word_with_rg({ "*.c" }, "Search .c files")
