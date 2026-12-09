@@ -1,20 +1,27 @@
 local M = {}
+
 local function search_with_rg(globs, title)
 	local query = vim.fn.input("Search: ")
 	if query == "" then
 		return
 	end
 
+	local exclude = vim.fn.input("Exclude: ")
+	local include = vim.fn.input("Include: ")
+
+	local filename_include = vim.fn.input("Filename Include: ")
+	local filename_exclude = vim.fn.input("Filename Exclude: ")
+
 	local glob_args = ""
-	for _, g in ipairs(globs) do
-		glob_args = glob_args .. " -g " .. vim.fn.shellescape(g)
+	for _, glob in ipairs(globs) do
+		glob_args = glob_args .. " -g " .. vim.fn.shellescape(glob)
 	end
 
-	local command = string.format("rg --json --smart-case%s %s 2>/dev/null", glob_args, vim.fn.shellescape(query))
+	local command = string.format("rg --json --smart-case%s %s", glob_args, vim.fn.shellescape(query))
 
 	local result = vim.fn.systemlist(command)
 
-	if vim.v.shell_error ~= 0 and #result == 0 then
+	if vim.v.shell_error > 1 then
 		print("rg error")
 		return
 	end
@@ -26,15 +33,28 @@ local function search_with_rg(globs, title)
 
 		if ok and data.type == "match" then
 			local match = data.data
-			local submatch = match.submatches[1]
+			local text = match.lines.text:gsub("\r?\n$", "")
+			local filename = match.path.text
 
-			if submatch then
-				table.insert(items, {
-					filename = match.path.text,
-					lnum = match.line_number,
-					col = submatch.start + 1,
-					text = match.lines.text:gsub("\r?\n$", ""),
-				})
+			local excluded = exclude ~= "" and text:find(exclude, 1, true) ~= nil
+
+			local included = include == "" or text:find(include, 1, true) ~= nil
+
+			local filename_excluded = filename_exclude ~= "" and filename:find(filename_exclude, 1, true) ~= nil
+
+			local filename_included = filename_include == "" or filename:find(filename_include, 1, true) ~= nil
+
+			if not excluded and included and not filename_excluded and filename_included then
+				local submatch = match.submatches[1]
+
+				if submatch then
+					table.insert(items, {
+						filename = filename,
+						lnum = match.line_number,
+						col = submatch.start + 1,
+						text = text,
+					})
+				end
 			end
 		end
 	end
