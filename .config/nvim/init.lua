@@ -53,7 +53,7 @@ require("plugin.noice")
 require("plugin.scroll-it")
 
 -- 预览markdown里的Mermaid流程图
-require("plugin.mdkitet")
+require("plugin.mdkite")
 require("plugin.kitehost")
 
 ---- ---------------------------------------- 自定义的功能函数
