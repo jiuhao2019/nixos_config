@@ -1,5 +1,9 @@
 local M = {}
-
+-- 输入条件	多关键词规则
+-- Exclude	匹配任意一个关键词就排除该行（OR）
+-- Include	必须包含至少一个关键词（OR）
+-- Filename Include	文件路径必须包含至少一个关键词（OR）
+-- Filename Exclude	文件路径包含任意一个关键词就排除（OR）
 local function contains_any(text, patterns)
 	for pattern in patterns:gmatch("%S+") do
 		if text:find(pattern, 1, true) then
