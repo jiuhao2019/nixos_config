@@ -197,3 +197,6 @@ function AppendCharAtLineEnd()
 		vim.cmd("w | noh | echo ''")
 	end
 end
+
+-- 浏览器里显示mermaid流程图
+map("n", "<leader>m", ":MdKite<CR>")
