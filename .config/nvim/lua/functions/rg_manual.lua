@@ -1,5 +1,15 @@
 local M = {}
 
+local function contains_any(text, patterns)
+	for pattern in patterns:gmatch("%S+") do
+		if text:find(pattern, 1, true) then
+			return true
+		end
+	end
+
+	return false
+end
+
 local function search_with_rg(globs, title)
 	local query = vim.fn.input("Search: ")
 	if query == "" then
@@ -36,13 +46,13 @@ local function search_with_rg(globs, title)
 			local text = match.lines.text:gsub("\r?\n$", "")
 			local filename = match.path.text
 
-			local excluded = exclude ~= "" and text:find(exclude, 1, true) ~= nil
+			local excluded = exclude ~= "" and contains_any(text, exclude)
 
-			local included = include == "" or text:find(include, 1, true) ~= nil
+			local included = include == "" or contains_any(text, include)
 
-			local filename_excluded = filename_exclude ~= "" and filename:find(filename_exclude, 1, true) ~= nil
+			local filename_excluded = filename_exclude ~= "" and contains_any(filename, filename_exclude)
 
-			local filename_included = filename_include == "" or filename:find(filename_include, 1, true) ~= nil
+			local filename_included = filename_include == "" or contains_any(filename, filename_include)
 
 			if not excluded and included and not filename_excluded and filename_included then
 				local submatch = match.submatches[1]
@@ -72,7 +82,6 @@ local function search_with_rg(globs, title)
 	vim.cmd("copen")
 	vim.fn.setreg("/", query)
 end
-
 
 function M.search_with_rg_c()
 	search_with_rg({ "*.c" }, "Search *.c")
