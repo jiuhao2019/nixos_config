@@ -7,6 +7,10 @@ end
 define rr
     monitor reset
 end
+define fl
+    file build/Release/target.elf
+    load
+end
 
 # ==============================
 # GDB 基础设置
