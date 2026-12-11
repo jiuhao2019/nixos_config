@@ -4,9 +4,8 @@ define rs
     continue
 end
 
-define bmain
-    break main
-    continue
+define rr
+    monitor reset
 end
 
 # ==============================
