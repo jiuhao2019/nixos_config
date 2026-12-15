@@ -2,4 +2,10 @@ JLinkGDBServerCLExe \
   -device STM32F103C8 \
   -if SWD \
   -speed 4000 \
-  -port 2331
+  -port 2331 \
+  -swoport 2332 \
+  -telnetport 2333 \
+  -strict \
+  -noir \
+  -novd \
+  -nogui

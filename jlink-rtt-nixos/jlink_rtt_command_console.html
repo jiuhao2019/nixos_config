@@ -717,6 +717,59 @@ table.preset .placeholder-cell {
 .send-panels .rx-mirror-card .rx-panel-body { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
 .send-panels .rx-mirror-card .rx-view { flex:1 1 auto; min-height:0; }
 @media (max-width:760px) { .workspace-panels { grid-template-columns:minmax(0,1fr); } .workspace-panels > .card { height:auto !important; min-height:360px; } }
+
+/* 模块内部滚动：保留原有卡片布局，内容超出时在模块内部显示滚动条 */
+.tool-tab-pane > .card:not(:has(#rxDataPanel)) > .body,
+.main-panels > .card:not(:has(#rxDataPanel)) > .body {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+.frame-list {
+  overflow: auto;
+}
+.rx-view,
+.preset-list,
+.frame-list,
+.tool-tab-pane > .card > .body,
+.main-panels > .card > .body {
+  scrollbar-width: auto;
+  scrollbar-color: var(--border-strong) #282828;
+  scrollbar-gutter: stable;
+}
+.rx-view::-webkit-scrollbar,
+.preset-list::-webkit-scrollbar,
+.frame-list::-webkit-scrollbar,
+.tool-tab-pane > .card > .body::-webkit-scrollbar,
+.main-panels > .card > .body::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+.rx-view::-webkit-scrollbar-track,
+.preset-list::-webkit-scrollbar-track,
+.frame-list::-webkit-scrollbar-track,
+.tool-tab-pane > .card > .body::-webkit-scrollbar-track,
+.main-panels > .card > .body::-webkit-scrollbar-track {
+  background: #282828;
+  border-radius: 6px;
+}
+.rx-view::-webkit-scrollbar-thumb,
+.preset-list::-webkit-scrollbar-thumb,
+.frame-list::-webkit-scrollbar-thumb,
+.tool-tab-pane > .card > .body::-webkit-scrollbar-thumb,
+.main-panels > .card > .body::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border: 2px solid #282828;
+  border-radius: 6px;
+}
+.rx-view::-webkit-scrollbar-thumb:hover,
+.preset-list::-webkit-scrollbar-thumb:hover,
+.frame-list::-webkit-scrollbar-thumb:hover,
+.tool-tab-pane > .card > .body::-webkit-scrollbar-thumb:hover,
+.main-panels > .card > .body::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+
 </style>
 </head>
 <body>
@@ -1839,20 +1892,23 @@ table.preset .placeholder-cell {
     }
   }
 
-  /* 鼠标位于卡片内时，滚轮只作用于卡片内部可滚动区域；
-     到达顶部/底部后也不继续把滚动传递给整页。 */
+  /* 卡片内滚轮优先滚动最近的可滚动模块。
+     Shift + 滚轮可横向滚动；触控板的 deltaX 也直接支持。
+     原生滚动条可直接点击轨道或拖动滑块。 */
   document.addEventListener('wheel', function (ev) {
     var card = ev.target && ev.target.closest ? ev.target.closest('.card') : null;
     if (!card) return;
 
     var node = ev.target;
     var scrollable = null;
+    var horizontal = !!(ev.shiftKey || Math.abs(ev.deltaX) > Math.abs(ev.deltaY));
     while (node && node !== card) {
       if (node.nodeType === 1) {
         var cs = window.getComputedStyle(node);
-        var canScrollY = (cs.overflowY === 'auto' || cs.overflowY === 'scroll') &&
-          node.scrollHeight > node.clientHeight;
-        if (canScrollY) {
+        var overflow = horizontal ? cs.overflowX : cs.overflowY;
+        var canScroll = (overflow === 'auto' || overflow === 'scroll') &&
+          (horizontal ? node.scrollWidth > node.clientWidth : node.scrollHeight > node.clientHeight);
+        if (canScroll) {
           scrollable = node;
           break;
         }
@@ -1860,9 +1916,12 @@ table.preset .placeholder-cell {
       node = node.parentElement;
     }
 
+    if (!scrollable) return;
     ev.preventDefault();
-
-    if (scrollable && ev.deltaY) {
+    if (horizontal) {
+      var deltaX = ev.deltaX || ev.deltaY;
+      scrollable.scrollLeft += deltaX;
+    } else if (ev.deltaY) {
       scrollable.scrollTop += ev.deltaY;
     }
   }, { passive: false });
