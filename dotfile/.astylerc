@@ -1,4 +1,4 @@
---style=allman
+--style=attach 
 --align-pointer=name
 --align-reference=name
 --indent=spaces=4
@@ -9,3 +9,4 @@
 --pad-header
 --suffix=none
 --max-code-length=200
+
