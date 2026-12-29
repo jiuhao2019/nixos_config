@@ -170,7 +170,6 @@ map("n", "<leader>e", function()
 	require("functions.toggle_c_h").toggle()
 end, { desc = "Toggle .c/.h (same dir only)" })
 
-
 -- locate open file
 -- vim.keymap.set("n", "<leader>l", "<cmd>Neotree reveal<cr>")
 vim.keymap.set("n", "<leader>l", function()
@@ -203,7 +202,7 @@ map("n", "<leader>m", ":MdKite<CR>")
 
 -- 在空c头文件生成模板内容
 vim.keymap.set("n", "<leader>hh", function()
-    require("header").insert_header_guard()
+	require("functions.c_header").insert_header_guard()
 end, {
-    desc = "Insert C/C++ Header Guard",
+	desc = "Insert C/C++ Header Guard",
 })
