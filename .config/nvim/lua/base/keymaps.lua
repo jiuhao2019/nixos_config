@@ -141,13 +141,9 @@ map({ "n", "v" }, "T", function()
 	})
 end)
 
--- insert function_desc
+-- toggle insert/remove function_desc
 map("n", "<leader>i", function()
-	require("functions.add_doxy").insert_func_header()
-end)
--- clear function_desc
-map("n", "<leader>I", function()
-	require("functions.add_doxy").delete_docblock_above()
+	require("functions.add_doxy").toggle_func_header()
 end)
 
 -- workspace
