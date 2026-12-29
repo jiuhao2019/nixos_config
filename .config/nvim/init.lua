@@ -71,6 +71,8 @@ require("functions.tab_to_space").setup({
 
 require("functions.add_comment").setup()
 require("functions.sync_updown_vsplit_win").setup()
+
+require("functions.c_header")
 ---- --------------------------cmp靠后加载，方便其他插件已经加载
 require("plugin.cmp")
 require("plugin.telescope")

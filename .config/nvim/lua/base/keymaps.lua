@@ -200,3 +200,10 @@ end
 
 -- 浏览器里显示mermaid流程图
 map("n", "<leader>m", ":MdKite<CR>")
+
+-- 在空c头文件生成模板内容
+vim.keymap.set("n", "<leader>hh", function()
+    require("header").insert_header_guard()
+end, {
+    desc = "Insert C/C++ Header Guard",
+})
